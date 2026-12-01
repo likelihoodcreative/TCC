@@ -79,6 +79,8 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
     <input type="file" id="file" accept="image/*" hidden>
     <div class="hint">Click the frame to add a photo. Drag it to move, scroll over it to resize.</div>
     <label>Photo size <span class="v" id="zoomV">100%</span></label><input type="range" id="zoom" min="100" max="300" value="100">
+    <label>Close crop zoom <span class="v" id="cropZoomV"></span></label><input type="range" id="cropZoom" min="1.2" max="5" step="0.1" value="2">
+    <label>Halftone <span class="v" id="htV"></span></label><input type="range" id="ht" min="0" max="100" value="50">
     <label class="check"><input type="checkbox" id="film"> Film look (Funsaver Ultramax 800)</label>
     <label>Colour</label>
     <div class="seg" id="tone"><button data-v="duo">Duotone</button><button data-v="bw">B&amp;W</button><button data-v="color">Colour</button><button data-v="map">Black / blue map</button></div>
@@ -132,7 +134,7 @@ const W=1080,H=1350,M=W*0.05,CW=W-2*M;
 const FONT='"alternate-gothic-atf", "Arial Narrow", sans-serif';
 const BGS=['#E9E4DA','#EB5E2D','#F999A3','#646FFC'];
 const INKS=['#070B1D','#0D0D0D','#2F0409'];
-const DEFAULTS={paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,headline:'Saturday Nights',sub:'DJ from 9PM · Cocktails · Birthdays',date:'28 November',day:'Saturday',dateMode:'pick',dateISO:'2026-11-28',venue:'The Corner',corner:'The Corner, Clapham',footer:'44-48 Clapham High St, London SW4 7UR',
+const DEFAULTS={cropZoom:2,ht:50,paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,headline:'Saturday Nights',sub:'DJ from 9PM · Cocktails · Birthdays',date:'28 November',day:'Saturday',dateMode:'pick',dateISO:'2026-11-28',venue:'The Corner',corner:'The Corner, Clapham',footer:'44-48 Clapham High St, London SW4 7UR',
   bg:'#F999A3',bgMode:'1',bg2:'#EB5E2D',bg3:'#E9E4DA',ink:'#2F0409',tone:'duo',contrast:0,scanOn:true,scan:50,scanIdx:null,scanFlip:0,film:true,exposure:0,grain:0};
 const KEY='headliner-v1';
 const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
@@ -226,7 +228,7 @@ function drawCrop(C,B,forExport){
   const duo=img&&proc&&effectiveTone()==='duo';
   if(!duo){ctx.fillStyle=S.ink;ctx.fillRect(C.x,C.y,C.w,C.h)}
   if(img&&proc){
-    const main=Math.max(B.w/proc.width,B.h/proc.height)*zoom,s=main*2;
+    const main=Math.max(B.w/proc.width,B.h/proc.height)*zoom,s=main*(S.cropZoom||2);
     // centre of the main view in photo pixels, then the crop's own offset
     const cx0=proc.width/2-pan.x/main,cy0=proc.height/2-pan.y/main;
     const hw=C.w/2/s,hh=C.h/2/s;
@@ -244,11 +246,12 @@ function drawCrop(C,B,forExport){
 // monotone halftone: soften the enlarged photo with a wash of the background, then a 45° dot screen in the ink
 function halftone(C){
   const x0=Math.round(C.x),y0=Math.round(C.y),w=Math.round(C.w),h=Math.round(C.h);
+  const k=(S.ht??50)/50;if(k<=0)return;
   let d;try{d=ctx.getImageData(x0,y0,w,h).data}catch(e){return}
   const lum=(x,y)=>{x=Math.max(0,Math.min(w-1,x|0));y=Math.max(0,Math.min(h-1,y|0));const i=(y*w+x)*4;return(0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2])/255};
-  ctx.globalAlpha=0.42;ctx.fillStyle=S.bg;ctx.fillRect(x0,y0,w,h);ctx.globalAlpha=1;
+  ctx.globalAlpha=Math.min(0.85,0.42*k);ctx.fillStyle=S.bg;ctx.fillRect(x0,y0,w,h);ctx.globalAlpha=1;
   const cell=5.5,a=Math.PI/4,ca=Math.cos(a),sa=Math.sin(a),R=Math.hypot(w,h);
-  ctx.fillStyle=S.ink;ctx.globalAlpha=0.55;ctx.beginPath();
+  ctx.fillStyle=S.ink;ctx.globalAlpha=Math.min(1,0.55*k);ctx.beginPath();
   for(let u=-R;u<R;u+=cell)for(let v=-R;v<R;v+=cell){
     const px=w/2+u*ca-v*sa,py=h/2+u*sa+v*ca;if(px<-cell||py<-cell||px>w+cell||py>h+cell)continue;
     const r=cell*0.62*Math.sqrt(1-lum(px,py));if(r<0.35)continue;
@@ -318,6 +321,7 @@ function swatches(id,list,key){
   p.oninput=e=>{S[key]=e.target.value;processPhoto();render();save()};p.onchange=()=>syncUI();el.appendChild(p);
 }
 function syncUI(){dateUI();paperUI();
+  $('cropZoom').value=S.cropZoom;$('cropZoomV').textContent=(+S.cropZoom).toFixed(1)+'×';$('ht').value=S.ht;$('htV').textContent=S.ht+(S.ht==0?' (off)':'');
   fields.forEach(k=>$(k).value=S[k]);
   document.querySelectorAll('#bgMode button').forEach(b=>b.onclick=()=>{S.bgMode=b.dataset.v;syncUI();render();save()});
 document.querySelectorAll('#tone button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.tone));
@@ -348,13 +352,15 @@ $('clearImg').onclick=()=>{img=null;src=srcData=proc=null;render()};
 cv.addEventListener('dragover',e=>e.preventDefault());
 cv.addEventListener('drop',e=>{e.preventDefault();loadFile(e.dataTransfer.files[0])});
 function toCanvas(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+$('cropZoom').addEventListener('input',e=>{S.cropZoom=+e.target.value;syncUI();render();save()});
+$('ht').addEventListener('input',e=>{S.ht=+e.target.value;syncUI();render();save()});
 const hit=(p,B)=>p.x>=B.x&&p.x<=B.x+B.w&&p.y>=B.y&&p.y<=B.y+B.h;
 const inBox=p=>hit(p,layout().box);
 const which=p=>{const l=layout();return hit(p,l.box)?'main':hit(p,l.crop)?'crop':null};
 let drag=null;
 cv.addEventListener('pointerdown',e=>{const p=toCanvas(e),w=which(p);if(!w)return;if(!img){$('file').click();return}
   const l=layout(),main=Math.max(l.box.w/proc.width,l.box.h/proc.height)*zoom;
-  drag={w,sx:p.x,sy:p.y,px:pan.x,py:pan.y,cx:cropPan.x,cy:cropPan.y,s:main*2};cv.setPointerCapture(e.pointerId);cv.classList.add('grabbing')});
+  drag={w,sx:p.x,sy:p.y,px:pan.x,py:pan.y,cx:cropPan.x,cy:cropPan.y,s:main*(S.cropZoom||2)};cv.setPointerCapture(e.pointerId);cv.classList.add('grabbing')});
 cv.addEventListener('pointermove',e=>{const p=toCanvas(e);
   if(!drag){cv.style.cursor=which(p)?(img?'grab':'pointer'):'default';return}
   if(drag.w==='main'){pan.x=drag.px+(p.x-drag.sx);pan.y=drag.py+(p.y-drag.sy)}
