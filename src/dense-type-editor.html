@@ -18,6 +18,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1
 aside{text-transform:uppercase;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:20px 18px 40px}
 h1{font-family:"alternate-gothic-atf","Arial Narrow",sans-serif;font-weight:700;font-size:26px;letter-spacing:.01em;margin:0 0 2px;text-transform:uppercase}
 .sub{color:var(--mute);font-size:12px;margin-bottom:18px}
+fieldset:disabled{opacity:.35}
 fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:14px 0 6px}
 legend{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);padding:0 6px 0 0}
 label{display:block;font-size:12px;color:var(--mute);margin:8px 0 4px}
@@ -94,7 +95,13 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
     <label>Ink</label><div class="swatches" id="inkSw"></div>
   </fieldset>
 
-  <fieldset><legend>Paper</legend>
+  <fieldset id="scanFs"><legend>Scanner</legend>
+    <label class="check"><input type="checkbox" id="scanOn"> Scanner texture</label>
+    <label>Strength <span class="v" id="scanV"></span></label><input type="range" id="scan" min="5" max="100" value="50">
+    <div class="hint">Photocopy scan over the whole poster: lifted blacks, banding, streaks and scratches. Use scanner or paper, not both.</div>
+  </fieldset>
+
+  <fieldset id="paperFs"><legend>Paper</legend>
     <label class="check"><input type="checkbox" id="paper"> Paper texture</label>
     <div hidden><!-- sliders hidden for now; values fixed below -->
     <label>Strength <span class="v" id="paperAmtV"></span></label><input type="range" id="paperAmt" min="5" max="100" value="30">
@@ -116,7 +123,7 @@ const M=W*0.05; // margin: 5% of frame width (double margin 10%)
 const VENUE='THE CORNER, CLAPHAM';
 const BGS=['#DE312D','#EB5E2D','#F2C230','#F08BB0','#2E7D5B','#1F4FA3','#E9E4DA','#111111'];
 const INKS=['#0D0D0D','#000000','#FFFFFF','#E9E4DA','#DE312D'];
-const DEFAULTS={paper:false,paperAmt:30,paperWarp:10,paperSeed:0,l1:'Book your birthday at TCC',l2a:'44-48 Clapham High St, London SW4 7UR',l3:'BYO Cake',word:'Cake',cols:'auto',
+const DEFAULTS={scanOn:false,scan:50,paper:false,paperAmt:30,paperWarp:10,paperSeed:0,l1:'Book your birthday at TCC',l2a:'44-48 Clapham High St, London SW4 7UR',l3:'BYO Cake',word:'Cake',cols:'auto',
   sizeAdj:0,bgMode:'1',bg:'#DE312D',bg2:'#EB5E2D',bg3:'#F2C230',ink:'#0D0D0D',frame:'pt',film:true,exposure:0,grain:20,tone:'map'};
 const KEY='dense-type-v5';
 const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
@@ -213,6 +220,7 @@ function render(forExport){
   }
   ctx.restore();
   if(S.paper){Paper.displace(ctx,W,H,S.paperSeed,S.paperWarp/25,()=>render());Paper.apply(ctx,W,H,S.paperSeed,S.paperAmt/100,()=>render())}
+  scanDraw();
 }
 
 __PHOTOJS__
@@ -220,10 +228,11 @@ __PHOTOJS__
 __PAPERJS__
 S.paperAmt=30;S.paperWarp=10; // fixed while the sliders are hidden (overrides older saved values)
 function paperUI(){$('paper').checked=S.paper;$('paperAmt').value=S.paperAmt;$('paperAmtV').textContent=S.paperAmt+'%';$('paperWarp').value=S.paperWarp;$('paperWarpV').textContent=S.paperWarp+'%';$('paperAmt').disabled=$('paperWarp').disabled=$('paperNew').disabled=!S.paper}
-$('paper').addEventListener('change',e=>{S.paper=e.target.checked;if(S.paper&&!S.paperSeed)S.paperSeed=Paper.newSeed();paperUI();render();save()});
+$('paper').addEventListener('change',e=>{S.paper=e.target.checked;if(S.paper){S.scanOn=false;if(!S.paperSeed)S.paperSeed=Paper.newSeed()}paperUI();scanUI();render();save()});
 $('paperAmt').addEventListener('input',e=>{S.paperAmt=+e.target.value;paperUI();render();save()});
 $('paperWarp').addEventListener('input',e=>{S.paperWarp=+e.target.value;paperUI();render();save()});
 $('paperNew').addEventListener('click',()=>{S.paperSeed=Paper.newSeed();render();save()});
+__SCANJS__
 // ---------- UI ----------
 const fields=['l1','l2a','l3','word'];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -234,7 +243,7 @@ function swatches(id,list,key){
   const p=document.createElement('input');p.type='color';p.value=S[key];
   p.oninput=e=>{S[key]=e.target.value;render();save()};p.onchange=()=>syncUI();el.appendChild(p);
 }
-function syncUI(){paperUI();
+function syncUI(){paperUI();scanUI();
   fields.forEach(k=>$(k).value=S[k]);
   document.querySelectorAll('#cols button').forEach(b=>b.classList.toggle('on',b.dataset.v===String(S.cols)));
   $('sizeAdj').value=S.sizeAdj;$('sizeAdjV').textContent=(S.sizeAdj>0?'+':'')+S.sizeAdj+'% · '+Math.round(W/2*(1+S.sizeAdj/100))+'px';
