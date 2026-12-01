@@ -9,7 +9,7 @@ paper_js = (R / 'src/paper.js').read_text()
 MAP = {
  'corner-poster-editor.html': {'CALGARY':'fonts/calgary-script.otf','PLAIN':'fonts/calgary-script-no-calt.otf','PHOTO':'images/corner-default-photo.jpg'},
  'dense-type-editor.html': {'PHOTO':'images/dense-default-photo.jpg'},
- 'show-card-editor.html': {'PHOTO':'images/corner-default-photo.jpg'},
+ 'show-card-editor.html': {'PHOTO':'images/corner-default-photo.jpg','SCAN':'images/scanner.jpg'},
  'index.html': {'THC':'images/thumb-corner.jpg','THD':'images/thumb-dense.jpg','THS':'images/thumb-show.jpg','THL':'images/thumb-logo.jpg'},
 }
 for name, m in MAP.items():

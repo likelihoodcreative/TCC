@@ -77,7 +77,6 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
     <div class="seg" id="tone"><button data-v="duo">Duotone</button><button data-v="bw">B&amp;W</button><button data-v="color">Colour</button></div>
     <div class="hint">Duotone prints the photo in the ink colour: ink in the shadows, background colour in the highlights.</div>
     <label>Contrast <span class="v" id="contrastV"></span></label><input type="range" id="contrast" min="-100" max="100" value="0">
-    <label>Scanned <span class="v" id="scanV"></span></label><input type="range" id="scan" min="0" max="100" value="0">
     <label class="check"><input type="checkbox" id="film"> Film look (Funsaver Ultramax 800)</label>
     <label>Exposure <span class="v" id="exposureV">0.00</span></label><input type="range" id="exposure" min="-200" max="200" value="0">
     <label>Grain <span class="v" id="grainV">0</span></label><input type="range" id="grain" min="0" max="20" value="0">
@@ -87,6 +86,11 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
   <fieldset><legend>Colour</legend>
     <label>Background</label><div class="swatches" id="bgSw"></div>
     <label>Ink</label><div class="swatches" id="inkSw"></div>
+  </fieldset>
+
+  <fieldset><legend>Scanner</legend>
+    <label>Scanned <span class="v" id="scanV"></span></label><input type="range" id="scan" min="0" max="100" value="0">
+    <div class="hint">Lays a flatbed-scanner texture (lifted blacks, banding, streaks) over the whole poster.</div>
   </fieldset>
 
   <fieldset><legend>Paper</legend>
@@ -112,7 +116,9 @@ const BGS=['#F999A3','#DE312D','#EB5E2D','#F2C230','#E9E4DA','#9FC3E7','#111111'
 const INKS=['#380208','#0D0D0D','#000000','#1F2A5C','#FFFFFF'];
 const DEFAULTS={paper:false,paperAmt:30,paperWarp:10,paperSeed:0,top:'The Corner, Clapham & Jubel',present:'Present',headline:'£5 Pints',date:'Every Wed.',t1:'All',t2:'Night',venue:'The Corner',
   bg:'#F999A3',ink:'#380208',tone:'duo',contrast:0,scan:0,film:false,exposure:0,grain:10};
-const KEY='show-card-v3';
+const KEY='show-card-v4';
+// scanner texture: a dark scan of a blank page, screened over the whole poster
+const SCAN=new Image();SCAN.src='data:image/jpeg;base64,__SCAN__';SCAN.onload=()=>render();
 const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
 function loadDefaultPhoto(){const i=new Image();i.onload=()=>setPhoto(i);i.src=DEFAULT_PHOTO}
 let S=Object.assign({},DEFAULTS);
@@ -130,34 +136,6 @@ function duoColors(){return[hex(S.ink),hex(S.bg)]}
 function toneCurve(tone){const c=S.contrast/100;
   if(tone==='duo')return c>=0?[0.06+0.22*c,0.9-0.25*c]:[0.06+0.06*c,0.9-0.35*c];
   return c>=0?[0.2*c,1-0.2*c]:[0.1*c,1-0.3*c]}
-// scanned: the look of a print run through a flatbed scanner, with no damage:
-// slightly soft, blacks lifted and contrast flattened a touch, faint row banding,
-// a couple of pale scanner-bar streaks and fine sensor noise (seeded, so it doesn't flicker)
-function photoPost(o){
-  const a=S.scan/100;if(!(a>0))return;
-  const w=o.width,h=o.height,D=o.data;
-  let seed=97;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-  const [dk,lt]=S.tone==='duo'?duoColors().map(c=>c.map(v=>v*255)):[[0,0,0],[255,255,255]];
-  const mid=[0,1,2].map(c=>(dk[c]+lt[c])/2);
-  // softness: 3x3 box blur, blended in
-  const src=new Uint8ClampedArray(D),soft=0.45*a;
-  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=(y*w+x)*4;
-    for(let c=0;c<3;c++){let sum=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)sum+=src[i+(dy*w+dx)*4+c];D[i+c]+=(sum/9-D[i+c])*soft}}
-  // row banding
-  const ph=[rnd()*6.28,rnd()*6.28,rnd()*6.28],band=new Float32Array(h);
-  for(let y=0;y<h;y++)band[y]=0.5*Math.sin(y/h*7+ph[0])+0.3*Math.sin(y/h*23+ph[1])+0.2*Math.sin(y/h*61+ph[2])+(rnd()-0.5)*0.3;
-  // scanner-bar streaks
-  const streak=new Float32Array(w),n=1+Math.round(a*2);
-  for(let k=0;k<n;k++){const x0=Math.floor(rnd()*w),sw=2+Math.floor(rnd()*4),f=(0.05+rnd()*0.07)*a;for(let x=x0;x<Math.min(w,x0+sw);x++)streak[x]=Math.max(streak[x],f)}
-  const flat=0.14*a;
-  for(let y=0;y<h;y++){const bf=band[y]*0.05*a;
-    for(let x=0;x<w;x++){const i=(y*w+x)*4,nz=(rnd()-0.5)*14*a;
-      for(let c=0;c<3;c++){let v=D[i+c];
-        v+=(mid[c]-v)*flat;                       // flatter contrast, lifted blacks
-        v+=bf>0?(lt[c]-v)*bf:(dk[c]-v)*-bf;       // banding
-        v+=(lt[c]-v)*streak[x];                   // streaks
-        D[i+c]=v+nz}}}                            // sensor noise
-}
 
 // ---------- layout ----------
 // ink metrics at 100px: left/right ink edges relative to the pen, advance, cap height
@@ -227,6 +205,11 @@ function render(forExport){
   }
   ctx.restore();
   if(S.paper){Paper.displace(ctx,W,H,S.paperSeed,S.paperWarp/25,()=>render());Paper.apply(ctx,W,H,S.paperSeed,S.paperAmt/100,()=>render())}
+  // 0-50 fades the texture in; 50-100 adds a second pass for a heavier scan
+  if(S.scan>0&&SCAN.complete&&SCAN.naturalWidth){ctx.save();ctx.globalCompositeOperation='screen';
+    ctx.globalAlpha=Math.min(1,S.scan/50);ctx.drawImage(SCAN,0,0,W,H);
+    if(S.scan>50){ctx.globalAlpha=(S.scan-50)/50;ctx.drawImage(SCAN,0,0,W,H)}
+    ctx.restore()}
 }
 
 __PHOTOJS__
@@ -261,11 +244,11 @@ document.querySelectorAll('#tone button').forEach(b=>b.onclick=()=>{S.tone=b.dat
 $('film').onchange=e=>{S.film=e.target.checked;processPhoto();save()};
 $('exposure').addEventListener('input',e=>{S.exposure=+e.target.value;syncUI();processPhoto();save()});
 $('contrast').addEventListener('input',e=>{S.contrast=+e.target.value;syncUI();processPhoto();save()});
-$('scan').addEventListener('input',e=>{S.scan=+e.target.value;syncUI();processPhoto();save()});
+$('scan').addEventListener('input',e=>{S.scan=+e.target.value;syncUI();render();save()});
 $('grain').addEventListener('input',e=>{S.grain=+e.target.value;syncUI();render();save()});
 function setZoom(z){zoom=Math.max(1,Math.min(3,z));$('zoom').value=Math.round(zoom*100);$('zoomV').textContent=Math.round(zoom*100)+'%';render()}
 $('zoom').addEventListener('input',e=>setZoom(e.target.value/100));
-$('resetPhoto').onclick=()=>{S.tone=DEFAULTS.tone;S.contrast=0;S.scan=0;S.film=DEFAULTS.film;S.exposure=0;S.grain=DEFAULTS.grain;pan={x:0,y:0};syncUI();setZoom(1);processPhoto();save()};
+$('resetPhoto').onclick=()=>{S.tone=DEFAULTS.tone;S.contrast=0;S.film=DEFAULTS.film;S.exposure=0;S.grain=DEFAULTS.grain;pan={x:0,y:0};syncUI();setZoom(1);processPhoto();save()};
 function loadFile(f){if(!f||!f.type.startsWith('image/'))return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>setPhoto(i);i.src=r.result};r.readAsDataURL(f)}
 $('pick').onclick=()=>$('file').click();
 $('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''};
