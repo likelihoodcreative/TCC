@@ -75,7 +75,9 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
     <label>Photo size <span class="v" id="zoomV">100%</span></label><input type="range" id="zoom" min="100" max="300" value="100">
     <label>Colour</label>
     <div class="seg" id="tone"><button data-v="duo">Duotone</button><button data-v="bw">B&amp;W</button><button data-v="color">Colour</button></div>
-    <div class="hint">Duotone prints the photo in the ink colour, from ink in the shadows to a lighter tint in the highlights.</div>
+    <div class="hint">Duotone prints the photo in the ink colour: ink in the shadows, background colour in the highlights.</div>
+    <label>Contrast <span class="v" id="contrastV"></span></label><input type="range" id="contrast" min="-100" max="100" value="0">
+    <label>Worn / scanned <span class="v" id="wearV"></span></label><input type="range" id="wear" min="0" max="100" value="0">
     <label class="check"><input type="checkbox" id="film"> Film look (Funsaver Ultramax 800)</label>
     <label>Exposure <span class="v" id="exposureV">0.00</span></label><input type="range" id="exposure" min="-200" max="200" value="0">
     <label>Grain <span class="v" id="grainV">0</span></label><input type="range" id="grain" min="0" max="20" value="0">
@@ -109,8 +111,8 @@ const FONT='"alternate-gothic-atf", "Arial Narrow", sans-serif';
 const BGS=['#F999A3','#DE312D','#EB5E2D','#F2C230','#E9E4DA','#9FC3E7','#111111'];
 const INKS=['#380208','#0D0D0D','#000000','#1F2A5C','#FFFFFF'];
 const DEFAULTS={paper:false,paperAmt:30,paperWarp:10,paperSeed:0,top:'The Corner, Clapham & Jubel',present:'Present',headline:'£5 Pints',date:'Every Wed.',t1:'All',t2:'Night',venue:'The Corner',
-  bg:'#F999A3',ink:'#380208',tone:'duo',film:false,exposure:0,grain:10};
-const KEY='show-card-v1';
+  bg:'#F999A3',ink:'#380208',tone:'duo',contrast:0,wear:0,film:false,exposure:0,grain:10};
+const KEY='show-card-v2';
 const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
 function loadDefaultPhoto(){const i=new Image();i.onload=()=>setPhoto(i);i.src=DEFAULT_PHOTO}
 let S=Object.assign({},DEFAULTS);
@@ -120,14 +122,52 @@ let img=null,pan={x:0,y:0},zoom=1;
 const cv=document.getElementById('stage'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const up=s=>(s||'').toUpperCase().trim();
-const font=(size,w=700)=>w+' '+size.toFixed(2)+'px '+FONT;
+const font=(size,w=800)=>w+' '+size.toFixed(2)+'px '+FONT;
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
-// duotone: ink in the shadows, ink blended 55% towards the background in the highlights
-function duoColors(){const a=hex(S.ink),b=hex(S.bg);return[a,a.map((v,i)=>v+(b[i]-v)*0.55)]}
+// duotone: ink in the shadows, the paper (background) colour in the highlights, so whites stay white
+function duoColors(){return[hex(S.ink),hex(S.bg)]}
+// contrast -100..100 narrows (or widens) the window between black point and white point
+function toneCurve(tone){const c=S.contrast/100;
+  if(tone==='duo')return c>=0?[0.06+0.22*c,0.9-0.25*c]:[0.06+0.06*c,0.9-0.35*c];
+  return c>=0?[0.2*c,1-0.2*c]:[0.1*c,1-0.3*c]}
+// worn / scanned: row banding, toner breakup in the darks, dust and scanner streaks (seeded, so it doesn't flicker)
+function photoPost(o){
+  const a=S.wear/100;if(!(a>0))return;
+  const w=o.width,h=o.height,D=o.data;
+  let seed=97;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const [dk,lt]=S.tone==='duo'?duoColors().map(c=>c.map(v=>v*255)):[[0,0,0],[255,255,255]];
+  const mix=(i,c,f)=>{D[i]+=(c[0]-D[i])*f;D[i+1]+=(c[1]-D[i+1])*f;D[i+2]+=(c[2]-D[i+2])*f};
+  const lum=i=>(0.2126*D[i]+0.7152*D[i+1]+0.0722*D[i+2])/255;
+  // value noise for toner breakup
+  const cell=Math.max(2,Math.round(w/500)),gw=Math.ceil(w/cell)+2,gh=Math.ceil(h/cell)+2,G=new Float32Array(gw*gh);
+  for(let i=0;i<G.length;i++)G[i]=rnd();
+  const nz=(x,y)=>{const fx=x/cell,fy=y/cell,x0=fx|0,y0=fy|0,tx=fx-x0,ty=fy-y0,i=y0*gw+x0;
+    return (G[i]*(1-tx)+G[i+1]*tx)*(1-ty)+(G[i+gw]*(1-tx)+G[i+gw+1]*tx)*ty};
+  // row banding: slow waves plus a little per-row jitter
+  const ph=[rnd()*6.28,rnd()*6.28,rnd()*6.28],band=new Float32Array(h);
+  for(let y=0;y<h;y++)band[y]=0.5*Math.sin(y/h*7+ph[0])+0.3*Math.sin(y/h*23+ph[1])+0.2*Math.sin(y/h*61+ph[2])+(rnd()-0.5)*0.4;
+  const thr=1-0.38*a;
+  for(let y=0;y<h;y++){const bf=band[y]*0.10*a;
+    for(let x=0;x<w;x++){const i=(y*w+x)*4;
+      if(bf>0)mix(i,lt,bf);else mix(i,dk,-bf);
+      const L=lum(i);
+      if(L<0.5){const n=nz(x,y);if(n>thr)mix(i,lt,Math.min(1,(n-thr)/(1-thr)*1.6)*(0.5-L)*2)}
+    }}
+  // scanner streaks
+  const streaks=1+Math.round(a*4);
+  for(let k=0;k<streaks;k++){const x0=Math.floor(rnd()*w),sw=1+Math.floor(rnd()*2),f=(0.12+rnd()*0.22)*a;
+    for(let y=0;y<h;y++){const v=f*(0.7+0.3*Math.sin(y*0.05+k));for(let x=x0;x<Math.min(w,x0+sw);x++)mix((y*w+x)*4,lt,v)}}
+  // dust: small light and dark specks
+  const n=Math.floor(a*w*h/2200);
+  for(let k=0;k<n;k++){const cx=rnd()*w,cy=rnd()*h,r=0.6+rnd()*1.6,c=rnd()<0.6?lt:dk,f=0.6+rnd()*0.4;
+    for(let y=Math.max(0,Math.floor(cy-r));y<=Math.min(h-1,Math.ceil(cy+r));y++)
+      for(let x=Math.max(0,Math.floor(cx-r));x<=Math.min(w-1,Math.ceil(cx+r));x++)
+        if((x-cx)**2+(y-cy)**2<=r*r)mix((y*w+x)*4,c,f)}
+}
 
 // ---------- layout ----------
 // ink metrics at 100px: left/right ink edges relative to the pen, advance, cap height
-function m100(t,w=700){ctx.font=font(100,w);const m=ctx.measureText(t),c=ctx.measureText('H');return{l:m.actualBoundingBoxLeft/100,r:m.actualBoundingBoxRight/100,adv:m.width/100,cap:c.actualBoundingBoxAscent/100}}
+function m100(t,w=800){ctx.font=font(100,w);const m=ctx.measureText(t),c=ctx.measureText('H');return{l:m.actualBoundingBoxLeft/100,r:m.actualBoundingBoxRight/100,adv:m.width/100,cap:c.actualBoundingBoxAscent/100}}
 // size a single line so its ink runs margin to margin, but never taller than maxCap
 function fitLine(t,maxCap){const m=m100(t);let s=CW/(m.l+m.r);if(s*m.cap>maxCap)s=maxCap/m.cap;const w=(m.l+m.r)*s;return{t,s,cap:s*m.cap,x:(W-w)/2+m.l*s}}
 function layout(){
@@ -217,6 +257,7 @@ function swatches(id,list,key){
 function syncUI(){paperUI();
   fields.forEach(k=>$(k).value=S[k]);
   document.querySelectorAll('#tone button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.tone));
+  $('contrast').value=S.contrast;$('contrastV').textContent=(S.contrast>0?'+':'')+S.contrast;$('wear').value=S.wear;$('wearV').textContent=S.wear;
   $('film').checked=S.film;$('exposure').value=S.exposure;$('grain').value=S.grain;
   $('exposureV').textContent=(S.exposure>0?'+':'')+(S.exposure/100).toFixed(2);$('grainV').textContent=S.grain;
   swatches('bgSw',BGS,'bg');swatches('inkSw',INKS,'ink');
@@ -225,10 +266,12 @@ fields.forEach(k=>$(k).addEventListener('input',e=>{S[k]=e.target.value;render()
 document.querySelectorAll('#tone button').forEach(b=>b.onclick=()=>{S.tone=b.dataset.v;syncUI();processPhoto();save()});
 $('film').onchange=e=>{S.film=e.target.checked;processPhoto();save()};
 $('exposure').addEventListener('input',e=>{S.exposure=+e.target.value;syncUI();processPhoto();save()});
+$('contrast').addEventListener('input',e=>{S.contrast=+e.target.value;syncUI();processPhoto();save()});
+$('wear').addEventListener('input',e=>{S.wear=+e.target.value;syncUI();processPhoto();save()});
 $('grain').addEventListener('input',e=>{S.grain=+e.target.value;syncUI();render();save()});
 function setZoom(z){zoom=Math.max(1,Math.min(3,z));$('zoom').value=Math.round(zoom*100);$('zoomV').textContent=Math.round(zoom*100)+'%';render()}
 $('zoom').addEventListener('input',e=>setZoom(e.target.value/100));
-$('resetPhoto').onclick=()=>{S.tone=DEFAULTS.tone;S.film=DEFAULTS.film;S.exposure=0;S.grain=DEFAULTS.grain;pan={x:0,y:0};syncUI();setZoom(1);processPhoto();save()};
+$('resetPhoto').onclick=()=>{S.tone=DEFAULTS.tone;S.contrast=0;S.wear=0;S.film=DEFAULTS.film;S.exposure=0;S.grain=DEFAULTS.grain;pan={x:0,y:0};syncUI();setZoom(1);processPhoto();save()};
 function loadFile(f){if(!f||!f.type.startsWith('image/'))return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>setPhoto(i);i.src=r.result};r.readAsDataURL(f)}
 $('pick').onclick=()=>$('file').click();
 $('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''};
@@ -252,7 +295,7 @@ $('reset').onclick=()=>{S=Object.assign({},DEFAULTS);syncUI();loadDefaultPhoto()
 
 syncUI();render();loadDefaultPhoto();
 document.fonts.addEventListener('loadingdone',()=>render());
-document.fonts.load('700 40px "alternate-gothic-atf"').then(()=>render(),()=>{});
+document.fonts.load('800 40px "alternate-gothic-atf"').then(()=>render(),()=>{});
 }
 </script>
 </body>
