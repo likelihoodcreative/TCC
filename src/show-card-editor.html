@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate, noai, noimageai">
+<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="https://use.typekit.net/jnz7net.css">
+<title>Show Card</title>
+<style>
+
+:root{--bg:#141414;--panel:#1d1d1d;--line:#2e2e2e;--ink:#eee;--mute:#8a8a8a;--accent:#F999A3}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,sans-serif}
+.app{display:grid;grid-template-columns:340px 1fr;height:100vh}
+aside{text-transform:uppercase;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:20px 18px 40px}
+h1{font-family:"alternate-gothic-atf","Arial Narrow",sans-serif;font-weight:700;font-size:26px;letter-spacing:.01em;margin:0 0 2px;text-transform:uppercase}
+.sub{color:var(--mute);font-size:12px;margin-bottom:18px}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:14px 0 6px}
+legend{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);padding:0 6px 0 0}
+label{display:block;font-size:12px;color:var(--mute);margin:8px 0 4px}
+label .v{float:right;color:#cfcfcf;font-variant-numeric:tabular-nums}
+input[type=text],select,textarea{text-transform:uppercase;width:100%;background:#111;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:8px 10px;font:inherit}
+input[type=text]:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.row{display:flex;gap:10px}.row>div{flex:1}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.swatches{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:inset 0 0 0 1px #444}
+.sw.on{border-color:#fff}
+input[type=color]{width:30px;height:30px;border:0;background:none;padding:0;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#2a2a2a;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer}
+.btn:hover{border-color:#555}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#380208;font-weight:600;width:100%;padding:12px;margin-top:16px}
+.check{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;margin-top:8px}
+.hint{font-size:11px;color:var(--mute);margin-top:6px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{flex:1;background:#111;color:var(--mute);border:0;padding:8px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--accent);color:#380208}
+main{display:flex;align-items:center;justify-content:center;padding:28px;overflow:hidden;min-width:0}
+#stage{display:block;width:min(100%, calc((100vh - 56px) * 0.8));height:auto;aspect-ratio:1080/1350;box-shadow:0 20px 60px rgba(0,0,0,.5);touch-action:none}
+#stage.grabbing{cursor:grabbing!important}
+@media (max-width:820px){.app{grid-template-columns:1fr;height:auto}main{order:-1;padding:12px}#stage{width:100%}}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--mute);text-decoration:none;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin-bottom:16px}.back:hover{color:var(--ink);border-color:#555}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <a class="back" href="index.html">&larr; Back to brand tools</a>
+  <h1>Show Card</h1>
+  <div class="sub">1080 × 1350 PNG · letterpress show card layout</div>
+
+  <fieldset><legend>Text</legend>
+    <label>Presented by</label><input type="text" id="top">
+    <label>Small line</label><input type="text" id="present">
+    <label>Headline</label><input type="text" id="headline">
+    <label>Date</label><input type="text" id="date">
+    <div class="row">
+      <div><label>Time top</label><input type="text" id="t1"></div>
+      <div><label>Time bottom</label><input type="text" id="t2"></div>
+    </div>
+    <label>Venue</label><input type="text" id="venue">
+    <div class="hint">The presented-by line, headline, date row and venue each run margin to margin. The photo is square and takes the space left between them.</div>
+  </fieldset>
+
+  <fieldset><legend>Photo</legend>
+    <div class="row">
+      <button class="btn" id="pick" style="flex:1">Upload photo</button>
+      <button class="btn" id="clearImg">Remove</button>
+    </div>
+    <input type="file" id="file" accept="image/*" hidden>
+    <div class="hint">Click the frame to add a photo. Drag it to move, scroll over it to resize.</div>
+    <label>Photo size <span class="v" id="zoomV">100%</span></label><input type="range" id="zoom" min="100" max="300" value="100">
+    <label>Colour</label>
+    <div class="seg" id="tone"><button data-v="duo">Duotone</button><button data-v="bw">B&amp;W</button><button data-v="color">Colour</button></div>
+    <div class="hint">Duotone prints the photo in the ink colour, from ink in the shadows to a lighter tint in the highlights.</div>
+    <label class="check"><input type="checkbox" id="film"> Film look (Funsaver Ultramax 800)</label>
+    <label>Exposure <span class="v" id="exposureV">0.00</span></label><input type="range" id="exposure" min="-200" max="200" value="0">
+    <label>Grain <span class="v" id="grainV">0</span></label><input type="range" id="grain" min="0" max="20" value="0">
+    <button class="btn" id="resetPhoto" style="margin-top:10px;width:100%">Reset photo adjustments</button>
+  </fieldset>
+
+  <fieldset><legend>Colour</legend>
+    <label>Background</label><div class="swatches" id="bgSw"></div>
+    <label>Ink</label><div class="swatches" id="inkSw"></div>
+  </fieldset>
+
+  <fieldset><legend>Paper</legend>
+    <label class="check"><input type="checkbox" id="paper"> Paper texture</label>
+    <div hidden><!-- sliders hidden for now; values fixed below -->
+    <label>Strength <span class="v" id="paperAmtV"></span></label><input type="range" id="paperAmt" min="5" max="100" value="30">
+    <label>Displacement <span class="v" id="paperWarpV"></span></label><input type="range" id="paperWarp" min="0" max="100" value="10">
+    </div>
+    <button class="btn" id="paperNew" type="button" style="width:100%;margin-top:6px">New texture</button>
+  </fieldset>
+
+  <button class="btn primary" id="download">Download PNG</button>
+  <div class="row" style="margin-top:8px"><button class="btn" id="reset" style="flex:1">Reset to template</button></div>
+</aside>
+<main><canvas id="stage" width="1080" height="1350"></canvas></main>
+</div>
+
+<script>
+{
+const W=1080,H=1350,M=W*0.05,CW=W-2*M;
+const FONT='"alternate-gothic-atf", "Arial Narrow", sans-serif';
+const BGS=['#F999A3','#DE312D','#EB5E2D','#F2C230','#E9E4DA','#9FC3E7','#111111'];
+const INKS=['#380208','#0D0D0D','#000000','#1F2A5C','#FFFFFF'];
+const DEFAULTS={paper:false,paperAmt:30,paperWarp:10,paperSeed:0,top:'The Corner, Clapham & Jubel',present:'Present',headline:'£5 Pints',date:'Every Wed.',t1:'All',t2:'Night',venue:'The Corner',
+  bg:'#F999A3',ink:'#380208',tone:'duo',film:false,exposure:0,grain:10};
+const KEY='show-card-v1';
+const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
+function loadDefaultPhoto(){const i=new Image();i.onload=()=>setPhoto(i);i.src=DEFAULT_PHOTO}
+let S=Object.assign({},DEFAULTS);
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s)}catch(e){}
+for(const k in DEFAULTS)if(S[k]==null)S[k]=DEFAULTS[k];
+let img=null,pan={x:0,y:0},zoom=1;
+const cv=document.getElementById('stage'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const up=s=>(s||'').toUpperCase().trim();
+const font=(size,w=700)=>w+' '+size.toFixed(2)+'px '+FONT;
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+// duotone: ink in the shadows, ink blended 55% towards the background in the highlights
+function duoColors(){const a=hex(S.ink),b=hex(S.bg);return[a,a.map((v,i)=>v+(b[i]-v)*0.55)]}
+
+// ---------- layout ----------
+// ink metrics at 100px: left/right ink edges relative to the pen, advance, cap height
+function m100(t,w=700){ctx.font=font(100,w);const m=ctx.measureText(t),c=ctx.measureText('H');return{l:m.actualBoundingBoxLeft/100,r:m.actualBoundingBoxRight/100,adv:m.width/100,cap:c.actualBoundingBoxAscent/100}}
+// size a single line so its ink runs margin to margin, but never taller than maxCap
+function fitLine(t,maxCap){const m=m100(t);let s=CW/(m.l+m.r);if(s*m.cap>maxCap)s=maxCap/m.cap;const w=(m.l+m.r)*s;return{t,s,cap:s*m.cap,x:(W-w)/2+m.l*s}}
+function layout(){
+  const top=up(S.top),pres=up(S.present),head=up(S.headline),date=up(S.date),t1=up(S.t1),t2=up(S.t2),ven=up(S.venue);
+  const L={};
+  L.top=top&&fitLine(top,46);
+  if(pres){const m=m100(pres);const cap=21,s=cap/m.cap;L.pres={t:pres,s,cap,x:W/2,ls:s*0.18}}
+  L.head=head&&fitLine(head,320);
+  L.ven=ven&&fitLine(ven,320);
+  // date row: date + a two-line stack (time) whose cap height is a little under half the date's,
+  // the whole row running margin to margin
+  if(date){
+    const md=m100(date),stack=[t1,t2].filter(Boolean),k=1/2.3,gap=0.3;
+    const sw=stack.length?Math.max(...stack.map(t=>{const m=m100(t);return m.l+m.r}))*k:0;
+    let s=CW/((md.l+md.r)+(stack.length?gap+sw:0));if(s*md.cap>260)s=260/md.cap;
+    const total=((md.l+md.r)+(stack.length?gap+sw:0))*s,x0=(W-total)/2;
+    L.date={t:date,s,cap:s*md.cap,x:x0+md.l*s};
+    const colX=x0+(md.l+md.r+gap)*s+sw*s/2;
+    L.stack=stack.map(t=>({t,s:s*k,cap:s*k*md.cap,x:colX}));
+  }
+  // vertical: fixed lines top and bottom, square photo in what's left, centred between headline and date
+  const tight=0.32,G0=M*0.6;
+  let y=M;const pos={};
+  if(L.top){y+=L.top.cap;pos.top=y;y+=L.top.cap*tight*1.4}
+  if(L.pres){y+=L.pres.cap;pos.pres=y;y+=L.pres.cap*0.9}
+  if(L.head){y+=L.head.cap;pos.head=y}
+  const headEnd=y;
+  let yb=H-M;
+  if(L.ven){pos.ven=yb;yb-=L.ven.cap+L.ven.cap*0.16}
+  if(L.date){pos.date=yb;yb-=L.date.cap}
+  const avail=yb-headEnd-2*G0, side=Math.max(120,Math.min(avail,CW*0.72));
+  const G=(yb-headEnd-side)/2;
+  const box={x:(W-side)/2,y:headEnd+G,w:side,h:side};
+  return{L,pos,box};
+}
+
+// ---------- render ----------
+function render(forExport){
+  const {L,pos,box:B}=layout();
+  ctx.fillStyle=S.bg;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=S.ink;ctx.textBaseline='alphabetic';
+  const put=(o,y,align)=>{ctx.font=font(o.s);ctx.textAlign=align||'left';ctx.fillText(o.t,o.x,y)};
+  if(L.top)put(L.top,pos.top);
+  if(L.pres){ctx.letterSpacing=L.pres.ls.toFixed(2)+'px';put(L.pres,pos.pres,'center');ctx.letterSpacing='0px'}
+  if(L.head)put(L.head,pos.head);
+  if(L.date){put(L.date,pos.date);
+    const st=L.stack;if(st.length===2){put(st[0],pos.date-L.date.cap+st[0].cap,'center');put(st[1],pos.date,'center')}
+    else if(st.length===1)put(st[0],pos.date-(L.date.cap-st[0].cap)/2,'center')}
+  if(L.ven)put(L.ven,pos.ven);
+  ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();
+  ctx.fillStyle=S.ink;ctx.fillRect(B.x,B.y,B.w,B.h);
+  if(img&&proc){
+    const base=Math.max(B.w/proc.width,B.h/proc.height)*zoom,dw=proc.width*base,dh=proc.height*base;
+    const mx=Math.abs(dw-B.w)/2,my=Math.abs(dh-B.h)/2;
+    pan.x=Math.max(-mx,Math.min(mx,pan.x));pan.y=Math.max(-my,Math.min(my,pan.y));
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(proc,B.x+(B.w-dw)/2+pan.x,B.y+(B.h-dh)/2+pan.y,dw,dh);
+    if(S.grain>0){ctx.globalCompositeOperation='overlay';ctx.globalAlpha=S.grain/100;
+      ctx.drawImage(grainTile(),0,0,B.w/1.3,B.h/1.3,B.x,B.y,B.w,B.h);
+      ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
+  }else if(!forExport){
+    ctx.fillStyle=S.bg;ctx.globalAlpha=.6;ctx.font='600 22px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('+ ADD PHOTO',B.x+B.w/2,B.y+B.h/2+8);ctx.globalAlpha=1;
+  }
+  ctx.restore();
+  if(S.paper){Paper.displace(ctx,W,H,S.paperSeed,S.paperWarp/25,()=>render());Paper.apply(ctx,W,H,S.paperSeed,S.paperAmt/100,()=>render())}
+}
+
+__PHOTOJS__
+// ---------- paper ----------
+__PAPERJS__
+S.paperAmt=30;S.paperWarp=10; // fixed while the sliders are hidden (overrides older saved values)
+function paperUI(){$('paper').checked=S.paper;$('paperAmt').value=S.paperAmt;$('paperAmtV').textContent=S.paperAmt+'%';$('paperWarp').value=S.paperWarp;$('paperWarpV').textContent=S.paperWarp+'%';$('paperAmt').disabled=$('paperWarp').disabled=$('paperNew').disabled=!S.paper}
+$('paper').addEventListener('change',e=>{S.paper=e.target.checked;if(S.paper&&!S.paperSeed)S.paperSeed=Paper.newSeed();paperUI();render();save()});
+$('paperAmt').addEventListener('input',e=>{S.paperAmt=+e.target.value;paperUI();render();save()});
+$('paperWarp').addEventListener('input',e=>{S.paperWarp=+e.target.value;paperUI();render();save()});
+$('paperNew').addEventListener('click',()=>{S.paperSeed=Paper.newSeed();render();save()});
+// ---------- UI ----------
+const fields=['top','present','headline','date','t1','t2','venue'];
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function swatches(id,list,key){
+  const el=$(id);el.innerHTML='';
+  list.forEach(c=>{const b=document.createElement('button');b.className='sw'+(S[key].toLowerCase()===c.toLowerCase()?' on':'');b.style.background=c;b.title=c;
+    b.onclick=()=>{S[key]=c;syncUI();processPhoto();render();save()};el.appendChild(b)});
+  const p=document.createElement('input');p.type='color';p.value=S[key];
+  p.oninput=e=>{S[key]=e.target.value;processPhoto();render();save()};p.onchange=()=>syncUI();el.appendChild(p);
+}
+function syncUI(){paperUI();
+  fields.forEach(k=>$(k).value=S[k]);
+  document.querySelectorAll('#tone button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.tone));
+  $('film').checked=S.film;$('exposure').value=S.exposure;$('grain').value=S.grain;
+  $('exposureV').textContent=(S.exposure>0?'+':'')+(S.exposure/100).toFixed(2);$('grainV').textContent=S.grain;
+  swatches('bgSw',BGS,'bg');swatches('inkSw',INKS,'ink');
+}
+fields.forEach(k=>$(k).addEventListener('input',e=>{S[k]=e.target.value;render();save()}));
+document.querySelectorAll('#tone button').forEach(b=>b.onclick=()=>{S.tone=b.dataset.v;syncUI();processPhoto();save()});
+$('film').onchange=e=>{S.film=e.target.checked;processPhoto();save()};
+$('exposure').addEventListener('input',e=>{S.exposure=+e.target.value;syncUI();processPhoto();save()});
+$('grain').addEventListener('input',e=>{S.grain=+e.target.value;syncUI();render();save()});
+function setZoom(z){zoom=Math.max(1,Math.min(3,z));$('zoom').value=Math.round(zoom*100);$('zoomV').textContent=Math.round(zoom*100)+'%';render()}
+$('zoom').addEventListener('input',e=>setZoom(e.target.value/100));
+$('resetPhoto').onclick=()=>{S.tone=DEFAULTS.tone;S.film=DEFAULTS.film;S.exposure=0;S.grain=DEFAULTS.grain;pan={x:0,y:0};syncUI();setZoom(1);processPhoto();save()};
+function loadFile(f){if(!f||!f.type.startsWith('image/'))return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>setPhoto(i);i.src=r.result};r.readAsDataURL(f)}
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''};
+$('clearImg').onclick=()=>{img=null;src=srcData=proc=null;render()};
+cv.addEventListener('dragover',e=>e.preventDefault());
+cv.addEventListener('drop',e=>{e.preventDefault();loadFile(e.dataTransfer.files[0])});
+function toCanvas(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+const inBox=p=>{const B=layout().box;return p.x>=B.x&&p.x<=B.x+B.w&&p.y>=B.y&&p.y<=B.y+B.h};
+let drag=null;
+cv.addEventListener('pointerdown',e=>{const p=toCanvas(e);if(!inBox(p))return;if(!img){$('file').click();return}
+  drag={sx:p.x,sy:p.y,px:pan.x,py:pan.y};cv.setPointerCapture(e.pointerId);cv.classList.add('grabbing')});
+cv.addEventListener('pointermove',e=>{const p=toCanvas(e);
+  if(!drag){cv.style.cursor=inBox(p)?(img?'grab':'pointer'):'default';return}
+  pan.x=drag.px+(p.x-drag.sx);pan.y=drag.py+(p.y-drag.sy);render()});
+cv.addEventListener('pointerup',()=>{drag=null;cv.classList.remove('grabbing')});
+cv.addEventListener('wheel',e=>{if(!img||!inBox(toCanvas(e)))return;e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*0.0015))},{passive:false});
+$('download').onclick=()=>{render(true);cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);
+  const slug=(S.headline||'poster').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  a.download='show-card-'+slug+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);render()},'image/png')};
+$('reset').onclick=()=>{S=Object.assign({},DEFAULTS);syncUI();loadDefaultPhoto();save()};
+
+syncUI();render();loadDefaultPhoto();
+document.fonts.addEventListener('loadingdone',()=>render());
+document.fonts.load('700 40px "alternate-gothic-atf"').then(()=>render(),()=>{});
+}
+</script>
+</body>
+</html>

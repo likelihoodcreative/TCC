@@ -4,6 +4,7 @@ Instagram poster editors for The Corner Clapham. Each page runs entirely in the 
 
 - `index.html`: menu page linking to both editors
 - `corner-poster-editor.html`: What's On poster (script title, photo frame, side notes, address, THE CORNER, CLAPHAM, film look, grain, blurred border)
+- `show-card-editor.html`: Show Card (letterpress show-card layout: presented-by line, headline, square duotone photo, date with stacked time, venue)
 - `dense-type-editor.html`: Dense Type (full-width header lines, repeated word in columns, framed photo, gradients, black / blue map)
 - `logo-shuffle/`: the logo with one of 35 alternate Clapham scripts, picked at random, in two styles: Script (filled) and Line (stroked path) (see below)
 
@@ -26,7 +27,7 @@ Source lives in `src/`; fonts, images and the Lightroom preset live in `assets/`
 python3 build.py
 ```
 
-`src/photo.js` (film look, exposure, black & white, gradient map, grain) is inlined into the Dense Type editor at build time. The What's On editor carries its own copy inline.
+`src/photo.js` (film look, exposure, black & white, gradient map, grain) is inlined into the Dense Type and Show Card editors at build time. The What's On editor carries its own copy inline.
 
 ## Fonts
 

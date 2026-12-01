@@ -114,12 +114,14 @@ function pixel(r,g,b,film,ev){
 let lutKey='',lutCache=null;
 // black / blue gradient map, sampled from the Sade reference
 const MAP_LO=[0x23/255,0x25/255,0x23/255],MAP_HI=[0x64/255,0x6F/255,0xFB/255];
-function buildLUT(film,ev,tone){const bw=tone==='bw',map=tone==='map';
-  const key=film+':'+ev+':'+tone;if(key===lutKey)return lutCache;
+// 'duo' maps the photo between two colours supplied by the page (duoColors(): [[r,g,b],[r,g,b]] in 0..1)
+function buildLUT(film,ev,tone){const bw=tone==='bw',map=tone==='map'||tone==='duo';
+  const [LO,HI]=tone==='duo'&&typeof duoColors==='function'?duoColors():[MAP_LO,MAP_HI];
+  const key=film+':'+ev+':'+tone+':'+LO+':'+HI;if(key===lutKey)return lutCache;
   const N=LUT_N,M=N-1,out=new Float32Array(N*N*N*3);let o=0;
   for(let i=0;i<N;i++)for(let j=0;j<N;j++)for(let k=0;k<N;k++){
     let v=pixel(i/M,j/M,k/M,film,ev);if(bw||map){const y=0.2126*v[0]+0.7152*v[1]+0.0722*v[2];
-      if(bw)v=[y,y,y];else{const u=sm(0.12,0.8,y);v=[0,1,2].map(c=>MAP_LO[c]+(MAP_HI[c]-MAP_LO[c])*u)}}out[o++]=v[0];out[o++]=v[1];out[o++]=v[2]}
+      if(bw)v=[y,y,y];else{const u=sm(0.12,0.8,y);v=[0,1,2].map(c=>LO[c]+(HI[c]-LO[c])*u)}}out[o++]=v[0];out[o++]=v[1];out[o++]=v[2]}
   lutKey=key;return lutCache=out;
 }
 
