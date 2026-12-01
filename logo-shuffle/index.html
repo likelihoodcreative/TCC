@@ -44,6 +44,9 @@ button:focus-visible{outline:3px solid #111;outline-offset:3px}
 .pctl label{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
 .pctl input{width:140px;accent-color:#111}.pctl output{min-width:3.2em;font-variant-numeric:tabular-nums}
 .paper[hidden]{display:none}
+.scan{position:fixed;inset:0;pointer-events:none;z-index:5;background:center/cover no-repeat;mix-blend-mode:screen}.scan[hidden]{display:none}
+.ghost:disabled{opacity:.35;cursor:default}
+.bgrow{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:center}.bgrow .sw[hidden]{display:none}
 .sw{display:flex;gap:8px}
 .sw button{width:32px;height:32px;border-radius:50%;border:2px solid rgba(0,0,0,.35);padding:0}
 .sw button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px #111}
@@ -68,6 +71,7 @@ button:focus-visible{outline:3px solid #111;outline-offset:3px}
   </svg>
 </main>
 <div class="paper" id="paperLayer" hidden></div>
+<div class="scan" id="scanLayer" hidden></div>
 <div class="bar">
   <div class="main-ctl">
     <button id="shuffle" type="button">Shuffle</button>
@@ -80,9 +84,20 @@ button:focus-visible{outline:3px solid #111;outline-offset:3px}
     </div>
     <button class="ghost" id="paperBtn" type="button" aria-pressed="false">Paper</button>
     <button class="ghost" id="paperNew" type="button" hidden>New paper</button>
+    <button class="ghost" id="scanBtn" type="button" aria-pressed="false">Scanner</button>
+    <button class="ghost" id="scanNew" type="button" hidden>New scan</button>
     <button class="ghost" id="copy" type="button">Copy SVG</button>
-    <div class="sw" role="group" aria-label="Background colour"></div>
     <span id="msg"></span>
+  </div>
+  <div class="bgrow">
+    <div class="seg" id="bgMode" role="group" aria-label="Background">
+      <button type="button" data-m="1" aria-pressed="true">Solid</button>
+      <button type="button" data-m="2" aria-pressed="false">2 colours</button>
+      <button type="button" data-m="3" aria-pressed="false">3 colours</button>
+    </div>
+    <div class="sw" id="sw1" role="group" aria-label="Background colour"></div>
+    <div class="sw" id="sw2" role="group" aria-label="Gradient second colour" hidden></div>
+    <div class="sw" id="sw3" role="group" aria-label="Gradient third colour" hidden></div>
   </div>
   <div class="pctl" id="paperCtl" hidden><!-- sliders hidden for now -->
     <label>Strength <input type="range" id="paperAmt" min="5" max="100" value="30"> <output id="paperAmtV">30%</output></label>
@@ -98,19 +113,36 @@ button:focus-visible{outline:3px solid #111;outline-offset:3px}
   const altIn = document.getElementById('altIn');
   const count = document.getElementById('count');
   const msg = document.getElementById('msg');
-  const swWrap = document.querySelector('.sw');
   const colours = ['#d23a2f', '#ffffff', '#f2c230', '#3b6fd8', '#f19ac0', '#3aa66a'];
   const styles = { script: { file: 'clapham.json', key: 'v' }, line: { file: 'clapham-line.json', key: 'l' } };
   const cache = {};
   const seg = document.querySelector('.seg');
   let data = null, cur = -1, style = 'script';
 
-  swWrap.innerHTML = colours.map((c, i) =>
-    `<button type="button" style="background:${c}" aria-label="Background ${c}" aria-pressed="${i === 0}" data-c="${c}"></button>`).join('');
-  swWrap.addEventListener('click', e => {
+  // Background: solid, or a 2- or 3-colour top-to-bottom gradient, one swatch row per colour
+  const field = ['#d23a2f', '#f2c230', '#f19ac0'];
+  let bgMode = 1;
+  const paintBg = () => {
+    const c = field.slice(0, bgMode);
+    document.body.style.background = bgMode === 1 ? c[0] : `linear-gradient(${c.join(',')})`;
+  };
+  [1, 2, 3].forEach(k => {
+    const w = document.getElementById('sw' + k);
+    w.innerHTML = colours.map(c =>
+      `<button type="button" style="background:${c}" aria-label="Colour ${k}: ${c}" aria-pressed="${c === field[k - 1]}" data-c="${c}"></button>`).join('');
+    w.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      field[k - 1] = b.dataset.c; if (k === 1) document.body.style.setProperty('--field', b.dataset.c);
+      w.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+      paintBg();
+    });
+  });
+  document.getElementById('bgMode').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    document.body.style.setProperty('--field', b.dataset.c);
-    swWrap.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    bgMode = +b.dataset.m;
+    document.querySelectorAll('#bgMode button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    document.getElementById('sw2').hidden = bgMode < 2; document.getElementById('sw3').hidden = bgMode < 3;
+    paintBg();
   });
 
   const show = i => {
@@ -174,6 +206,24 @@ button:focus-visible{outline:3px solid #111;outline-offset:3px}
     document.getElementById('ink').setAttribute('filter', on ? 'url(#warp)' : '');
   });
   paperNew.addEventListener('click', rollPaper);
+  // Scanner texture: one of five photocopy scans screened over the page, random scan and flip.
+  // Scanner and paper are exclusive: turning one on disables the other.
+  const scanBtn = document.getElementById('scanBtn'), scanNew = document.getElementById('scanNew');
+  const scanLayer = document.getElementById('scanLayer');
+  let scanIdx = -1;
+  const rollScan = () => {
+    let i; do { i = 1 + Math.floor(Math.random() * 5); } while (i === scanIdx); scanIdx = i;
+    scanLayer.style.backgroundImage = `url(../assets/images/scans/scan-${i}.jpg)`;
+    scanLayer.style.transform = `scale(${Math.random() < .5 ? -1 : 1},${Math.random() < .5 ? -1 : 1})`;
+  };
+  scanBtn.addEventListener('click', () => {
+    const on = scanLayer.hidden;
+    if (on && scanIdx < 0) rollScan();
+    scanLayer.hidden = !on; scanNew.hidden = !on; scanBtn.setAttribute('aria-pressed', on);
+    paperBtn.disabled = on;
+  });
+  scanNew.addEventListener('click', rollScan);
+  paperBtn.addEventListener('click', () => { scanBtn.disabled = !paperLayer.hidden; });
   // Strength = texture opacity; Displacement = filter scale (warp / 20). Sliders hidden for now.
   const paperCtl = document.getElementById('paperCtl'), dmap = document.querySelector('feDisplacementMap');
   const amt = document.getElementById('paperAmt'), warp = document.getElementById('paperWarp');

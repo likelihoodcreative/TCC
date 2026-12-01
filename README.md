@@ -29,7 +29,7 @@ python3 build.py
 
 `src/photo.js` (film look, exposure, black & white, gradient map, grain) is inlined into the Dense Type and Show Card editors at build time. The What's On editor carries its own copy inline.
 
-`src/scanner.js` (photocopy scanner texture, `assets/images/scanner.jpg`) is inlined into all three poster editors; it and the paper texture are exclusive.
+`src/scanner.js` (photocopy scanner textures, `assets/images/scans/scan-1..5.jpg`, with a New scan button that picks a random scan and flip) is inlined into all three poster editors; Logo shuffle loads the same scans from `assets/`. Scanner and paper are exclusive everywhere.
 
 ## Fonts
 

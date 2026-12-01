@@ -7,10 +7,11 @@ b64 = lambda p: base64.b64encode((A / p).read_bytes()).decode()
 photo_js = (R / 'src/photo.js').read_text()
 paper_js = (R / 'src/paper.js').read_text()
 scan_js = (R / 'src/scanner.js').read_text()
+SCANS = {f'SCAN{i}': f'images/scans/scan-{i}.jpg' for i in range(1, 6)}
 MAP = {
- 'corner-poster-editor.html': {'CALGARY':'fonts/calgary-script.otf','PLAIN':'fonts/calgary-script-no-calt.otf','PHOTO':'images/corner-default-photo.jpg','SCAN':'images/scanner.jpg'},
- 'dense-type-editor.html': {'PHOTO':'images/dense-default-photo.jpg','SCAN':'images/scanner.jpg'},
- 'show-card-editor.html': {'PHOTO':'images/corner-default-photo.jpg','SCAN':'images/scanner.jpg'},
+ 'corner-poster-editor.html': {'CALGARY':'fonts/calgary-script.otf','PLAIN':'fonts/calgary-script-no-calt.otf','PHOTO':'images/corner-default-photo.jpg',**SCANS},
+ 'dense-type-editor.html': {'PHOTO':'images/dense-default-photo.jpg',**SCANS},
+ 'show-card-editor.html': {'PHOTO':'images/corner-default-photo.jpg',**SCANS},
  'index.html': {'THC':'images/thumb-corner.jpg','THD':'images/thumb-dense.jpg','THS':'images/thumb-show.jpg','THL':'images/thumb-logo.jpg'},
 }
 for name, m in MAP.items():

@@ -85,13 +85,18 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
   </fieldset>
 
   <fieldset><legend>Colour</legend>
-    <label>Background</label><div class="swatches" id="bgSw"></div>
+    <label>Background</label>
+    <div class="seg" id="bgMode"><button data-v="1">Solid</button><button data-v="2">2 colours</button><button data-v="3">3 colours</button></div>
+    <label id="bgL1">Colour</label><div class="swatches" id="bgSw"></div>
+    <div id="bg2W"><label>Gradient bottom</label><div class="swatches" id="bg2Sw"></div></div>
+    <div id="bg3W"><label>Gradient bottom</label><div class="swatches" id="bg3Sw"></div></div>
     <label>Ink</label><div class="swatches" id="inkSw"></div>
   </fieldset>
 
   <fieldset id="scanFs"><legend>Scanner</legend>
     <label class="check"><input type="checkbox" id="scanOn"> Scanner texture</label>
     <label>Strength <span class="v" id="scanV"></span></label><input type="range" id="scan" min="5" max="100" value="50">
+    <div class="row" style="align-items:center;margin-top:8px"><button class="btn" id="scanNew" type="button">New scan</button><span class="hint" id="scanNo" style="margin:0"></span></div>
     <div class="hint">Photocopy scan over the whole poster: lifted blacks, banding, streaks and scratches. Use scanner or paper, not both.</div>
   </fieldset>
 
@@ -118,7 +123,7 @@ const FONT='"alternate-gothic-atf", "Arial Narrow", sans-serif';
 const BGS=['#DE312D','#F999A3','#EB5E2D','#F2C230','#E9E4DA','#9FC3E7','#111111'];
 const INKS=['#380208','#0D0D0D','#000000','#1F2A5C','#FFFFFF'];
 const DEFAULTS={paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,top:'The Corner, Clapham & Jubel',present:'Present',headline:'£5 Pints',date:'Every Wed.',t1:'All',t2:'Night',venue:'The Corner',
-  bg:'#DE312D',ink:'#380208',tone:'duo',contrast:0,scanOn:false,scan:50,film:false,exposure:0,grain:10};
+  bg:'#DE312D',bgMode:'1',bg2:'#EB5E2D',bg3:'#F2C230',ink:'#380208',tone:'duo',contrast:0,scanOn:false,scan:50,scanIdx:null,scanFlip:0,film:false,exposure:0,grain:10};
 const KEY='show-card-v6';
 const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
 function loadDefaultPhoto(){const i=new Image();i.onload=()=>setPhoto(i);i.src=DEFAULT_PHOTO}
@@ -180,7 +185,12 @@ function layout(){
 // ---------- render ----------
 function render(forExport){
   const {L,pos,box:B}=layout();
-  ctx.fillStyle=S.bg;ctx.fillRect(0,0,W,H);
+  if(S.bgMode==='1')ctx.fillStyle=S.bg;
+  else{const g=ctx.createLinearGradient(0,0,0,H);
+    if(S.bgMode==='2'){g.addColorStop(0,S.bg);g.addColorStop(1,S.bg2)}
+    else{g.addColorStop(0,S.bg);g.addColorStop(0.5,S.bg2);g.addColorStop(1,S.bg3)}
+    ctx.fillStyle=g}
+  ctx.fillRect(0,0,W,H);
   ctx.fillStyle=S.ink;ctx.textBaseline='alphabetic';
   const put=(o,y,align)=>{ctx.font=font(o.s);ctx.textAlign=align||'left';ctx.fillText(o.t,o.x,y)};
   if(L.top)put(L.top,pos.top);
@@ -232,11 +242,16 @@ function swatches(id,list,key){
 }
 function syncUI(){paperUI();
   fields.forEach(k=>$(k).value=S[k]);
-  document.querySelectorAll('#tone button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.tone));
+  document.querySelectorAll('#bgMode button').forEach(b=>b.onclick=()=>{S.bgMode=b.dataset.v;syncUI();render();save()});
+document.querySelectorAll('#tone button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.tone));
   $('contrast').value=S.contrast;$('contrastV').textContent=(S.contrast>0?'+':'')+S.contrast;scanUI();
   $('film').checked=S.film;$('exposure').value=S.exposure;$('grain').value=S.grain;
   $('exposureV').textContent=(S.exposure>0?'+':'')+(S.exposure/100).toFixed(2);$('grainV').textContent=S.grain;
-  swatches('bgSw',BGS,'bg');swatches('inkSw',INKS,'ink');
+  swatches('bgSw',BGS,'bg');swatches('inkSw',INKS,'ink');swatches('bg2Sw',BGS,'bg2');swatches('bg3Sw',BGS,'bg3');
+  document.querySelectorAll('#bgMode button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.bgMode));
+  $('bgL1').textContent=S.bgMode==='1'?'Colour':'Gradient top';
+  $('bg2W').style.display=S.bgMode==='1'?'none':'';$('bg3W').style.display=S.bgMode==='3'?'':'none';
+  $('bg2W').querySelector('label').textContent=S.bgMode==='3'?'Gradient middle':'Gradient bottom';
 }
 fields.forEach(k=>$(k).addEventListener('input',e=>{S[k]=e.target.value;render();save()}));
 document.querySelectorAll('#tone button').forEach(b=>b.onclick=()=>{S.tone=b.dataset.v;syncUI();processPhoto();save()});
