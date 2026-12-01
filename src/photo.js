@@ -25,7 +25,7 @@ function setPhoto(i){
 function processPhoto(now){
   if(!srcData)return;
   if(!now){if(procQueued)return;procQueued=true;requestAnimationFrame(()=>{procQueued=false;processPhoto(true)});return}
-  const lut=buildLUT(S.film,S.exposure/100+(S.film?0.5:0),S.tone||(S.bw?'bw':'color'));
+  const lut=buildLUT(S.film,S.exposure/100+(S.film?0.5:0),typeof effectiveTone==='function'?effectiveTone():(S.tone||(S.bw?'bw':'color')));
   const N=LUT_N,M=N-1,o=new ImageData(srcData.width,srcData.height),a=srcData.data,b=o.data;
   for(let i=0;i<a.length;i+=4){
     const r=a[i]/255*M,g=a[i+1]/255*M,bl=a[i+2]/255*M;

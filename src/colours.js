@@ -34,3 +34,17 @@ function showPresets(){
 {const st=document.createElement('style');st.textContent='.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 4px}.preset{height:52px;border-radius:8px;border:2px solid transparent;cursor:pointer;font:800 24px/1 "alternate-gothic-atf","Arial Narrow",sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}.preset:hover,.preset:focus-visible{border-color:#fff;outline:none}';document.head.appendChild(st)}
 $('randCol').addEventListener('click',showPresets);
 showPresets();
+
+// ---------- rule: no blue photo on a blue background ----------
+// If any background colour is the palette blue, the black / blue map (and Show Card's duotone,
+// which takes its colours from the background) falls back to B&W. The chosen setting is kept,
+// so it comes back as soon as the blue is gone.
+const BLUE='#646ffc';
+const usesBlue=()=>[S.bg,(S.bgMode==='2'||S.bgMode==='3')&&S.bg2,S.bgMode==='3'&&S.bg3].some(c=>c&&c.toLowerCase()===BLUE);
+function effectiveTone(){const t=S.tone||(S.bw?'bw':'color');return(t==='map'||t==='duo')&&usesBlue()?'bw':t}
+function toneUI(){const blocked=usesBlue();
+  document.querySelectorAll('#tone button').forEach(b=>{const x=(b.dataset.v==='map'||b.dataset.v==='duo')&&blocked;b.classList.toggle('blocked',x);b.title=x?'Not with a blue background':''});
+  const t=S.tone||'color',n=$('toneNote');if(n)n.textContent=blocked&&(t==='map'||t==='duo')?'Blue background, so the photo is shown in B&W. Your setting comes back when the blue goes.':''}
+{const st=document.createElement('style');st.textContent='.seg button.blocked{opacity:.45;text-decoration:line-through}';document.head.appendChild(st)}
+{let last=null;const base=render;
+  render=function(x){const t=effectiveTone();if(t!==last){last=t;if(typeof srcData!=='undefined'&&srcData)processPhoto()}toneUI();return base(x)}}
