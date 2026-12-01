@@ -115,10 +115,10 @@ function pixel(r,g,b,film,ev){
 let lutKey='',lutCache=null;
 // black / blue gradient map, sampled from the Sade reference
 const MAP_LO=[0x23/255,0x25/255,0x23/255],MAP_HI=[0x64/255,0x6F/255,0xFC/255];
-// 'duo' maps the photo between two colours supplied by the page (duoColors(): [[r,g,b],[r,g,b]] in 0..1).
-// A page can also supply toneCurve(tone) -> [black point, white point] for the B&W and map/duo curves.
-function buildLUT(film,ev,tone){const bw=tone==='bw',map=tone==='map'||tone==='duo';
-  const [LO,HI]=tone==='duo'&&typeof duoColors==='function'?duoColors():[MAP_LO,MAP_HI];
+// 'duo' is processed as B&W; the page draws it with multiply so the background shows through.
+// A page can also supply toneCurve(tone) -> [black point, white point] for the B&W, duo and map curves.
+function buildLUT(film,ev,tone){const bw=tone==='bw'||tone==='duo',map=tone==='map';
+  const [LO,HI]=[MAP_LO,MAP_HI];
   const [BP,WP]=typeof toneCurve==='function'?toneCurve(tone):(bw?[0,1]:[0.12,0.8]);
   const key=film+':'+ev+':'+tone+':'+LO+':'+HI+':'+BP+':'+WP;if(key===lutKey)return lutCache;
   const N=LUT_N,M=N-1,out=new Float32Array(N*N*N*3);let o=0;

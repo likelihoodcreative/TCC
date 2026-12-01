@@ -99,7 +99,9 @@
     "date": "Thu. 29 Oct.",
     "t1": "5:00",
     "t2": "p.m.",
-    "venue": "The Corner"
+    "venue": "The Corner",
+    "dateMode": "pick",
+    "dateISO": "2026-10-29"
    },
    "stops": [
     "#EB5E2D"
@@ -118,7 +120,9 @@
     "date": "Wed. 7 Oct.",
     "t1": "5:30",
     "t2": "p.m.",
-    "venue": "The Corner"
+    "venue": "The Corner",
+    "dateMode": "pick",
+    "dateISO": "2026-10-07"
    },
    "stops": [
     "#E9E4DA"
@@ -137,7 +141,9 @@
     "date": "Wed. 2 Dec.",
     "t1": "6:30",
     "t2": "p.m.",
-    "venue": "The Corner"
+    "venue": "The Corner",
+    "dateMode": "pick",
+    "dateISO": "2026-12-02"
    },
    "stops": [
     "#F999A3"
@@ -156,7 +162,9 @@
     "date": "Fri. 27 Nov.",
     "t1": "DJ",
     "t2": "9PM",
-    "venue": "The Corner"
+    "venue": "The Corner",
+    "dateMode": "pick",
+    "dateISO": "2026-11-27"
    },
    "stops": [
     "#646FFC",

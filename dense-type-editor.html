@@ -82,7 +82,8 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
     <label>Photo size <span class="v" id="zoomV">100%</span></label><input type="range" id="zoom" min="100" max="300" value="100">
     <label class="check"><input type="checkbox" id="film"> Film look (Funsaver Ultramax 800)</label>
     <label>Colour</label>
-    <div class="seg" id="tone"><button data-v="color">Colour</button><button data-v="bw">B&amp;W</button><button data-v="map">Black / blue map</button></div>
+    <div class="seg" id="tone"><button data-v="duo">Duotone</button><button data-v="bw">B&amp;W</button><button data-v="color">Colour</button><button data-v="map">Black / blue map</button></div>
+    <div class="hint">Duotone: the photo in B&amp;W, multiplied onto the background so its colour shows through.</div>
     <div class="hint" id="toneNote"></div>
     <label>Exposure <span class="v" id="exposureV">0.00</span></label><input type="range" id="exposure" min="-200" max="200" value="0">
     <label>Grain <span class="v" id="grainV">0</span></label><input type="range" id="grain" min="0" max="20" value="0">
@@ -216,13 +217,20 @@ function render(forExport){
   for(const r of L.reps){ctx.font=font(r.s);ctx.fillText(r.t,r.x,r.y)}
   const B=L.box;
   ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();
-  ctx.fillStyle=S.ink;ctx.fillRect(B.x,B.y,B.w,B.h);
+  const duo=img&&proc&&effectiveTone()==='duo';
+  if(!duo){ctx.fillStyle=S.ink;ctx.fillRect(B.x,B.y,B.w,B.h)}
+  else{ // duotone: clear the repeated words behind the photo back to the background, then multiply onto it
+    let g=S.bg;if(S.bgMode!=='1'){g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,S.bg);
+      if(S.bgMode==='2')g.addColorStop(1,S.bg2);else{g.addColorStop(0.5,S.bg2);g.addColorStop(1,S.bg3)}}
+    ctx.fillStyle=g;ctx.fillRect(B.x,B.y,B.w,B.h)}
   if(img&&proc){
     const base=Math.max(B.w/proc.width,B.h/proc.height)*zoom,dw=proc.width*base,dh=proc.height*base;
     const mx=Math.abs(dw-B.w)/2,my=Math.abs(dh-B.h)/2;
     pan.x=Math.max(-mx,Math.min(mx,pan.x));pan.y=Math.max(-my,Math.min(my,pan.y));
     ctx.imageSmoothingQuality='high';
+    if(duo)ctx.globalCompositeOperation='multiply';
     ctx.drawImage(proc,B.x+(B.w-dw)/2+pan.x,B.y+(B.h-dh)/2+pan.y,dw,dh);
+    ctx.globalCompositeOperation='source-over';
     if(S.grain>0){ctx.globalCompositeOperation='overlay';ctx.globalAlpha=S.grain/100;
       ctx.drawImage(grainTile(),0,0,B.w/1.3,B.h/1.3,B.x,B.y,B.w,B.h);
       ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
@@ -351,10 +359,10 @@ function pixel(r,g,b,film,ev){
 let lutKey='',lutCache=null;
 // black / blue gradient map, sampled from the Sade reference
 const MAP_LO=[0x23/255,0x25/255,0x23/255],MAP_HI=[0x64/255,0x6F/255,0xFC/255];
-// 'duo' maps the photo between two colours supplied by the page (duoColors(): [[r,g,b],[r,g,b]] in 0..1).
-// A page can also supply toneCurve(tone) -> [black point, white point] for the B&W and map/duo curves.
-function buildLUT(film,ev,tone){const bw=tone==='bw',map=tone==='map'||tone==='duo';
-  const [LO,HI]=tone==='duo'&&typeof duoColors==='function'?duoColors():[MAP_LO,MAP_HI];
+// 'duo' is processed as B&W; the page draws it with multiply so the background shows through.
+// A page can also supply toneCurve(tone) -> [black point, white point] for the B&W, duo and map curves.
+function buildLUT(film,ev,tone){const bw=tone==='bw'||tone==='duo',map=tone==='map';
+  const [LO,HI]=[MAP_LO,MAP_HI];
   const [BP,WP]=typeof toneCurve==='function'?toneCurve(tone):(bw?[0,1]:[0.12,0.8]);
   const key=film+':'+ev+':'+tone+':'+LO+':'+HI+':'+BP+':'+WP;if(key===lutKey)return lutCache;
   const N=LUT_N,M=N-1,out=new Float32Array(N*N*N*3);let o=0;

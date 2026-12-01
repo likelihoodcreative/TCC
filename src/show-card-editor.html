@@ -62,7 +62,10 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
     <label>Presented by</label><input type="text" id="top">
     <label>Small line</label><input type="text" id="present">
     <label>Headline</label><input type="text" id="headline">
-    <label>Date</label><input type="text" id="date">
+    <label>Date</label>
+    <div class="seg" id="dateMode"><button data-v="pick">Pick a date</button><button data-v="text">Type text</button></div>
+    <input type="date" id="dateCal" style="margin-top:6px;width:100%;background:#111;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:8px 10px;font:inherit;color-scheme:dark">
+    <input type="text" id="date" style="margin-top:6px">
     <div class="row">
       <div><label>Time top</label><input type="text" id="t1"></div>
       <div><label>Time bottom</label><input type="text" id="t2"></div>
@@ -82,7 +85,7 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
     <label>Colour</label>
     <div class="seg" id="tone"><button data-v="duo">Duotone</button><button data-v="bw">B&amp;W</button><button data-v="color">Colour</button><button data-v="map">Black / blue map</button></div>
     <div class="hint" id="toneNote"></div>
-    <div class="hint">Duotone prints the photo in the ink colour: ink in the shadows, background colour in the highlights.</div>
+    <div class="hint">Duotone: the photo in B&amp;W, multiplied onto the background so its colour shows through.</div>
     <label>Contrast <span class="v" id="contrastV"></span></label><input type="range" id="contrast" min="-100" max="100" value="0">
     <label class="check"><input type="checkbox" id="film"> Film look (Funsaver Ultramax 800)</label>
     <label>Exposure <span class="v" id="exposureV">0.00</span></label><input type="range" id="exposure" min="-200" max="200" value="0">
@@ -131,7 +134,7 @@ const W=1080,H=1350,M=W*0.05,CW=W-2*M;
 const FONT='"alternate-gothic-atf", "Arial Narrow", sans-serif';
 const BGS=['#E9E4DA','#EB5E2D','#F999A3','#646FFC'];
 const INKS=['#070B1D','#0D0D0D','#2F0409'];
-const DEFAULTS={paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,top:'The Corner, Clapham & Jubel',present:'Present',headline:'£5 Pints',date:'Every Wed.',t1:'All',t2:'Night',venue:'The Corner',
+const DEFAULTS={paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,top:'The Corner, Clapham & Jubel',present:'Present',headline:'£5 Pints',date:'Every Wed.',dateMode:'pick',dateISO:'2026-12-02',t1:'All',t2:'Night',venue:'The Corner',
   bg:'#F999A3',bgMode:'1',bg2:'#EB5E2D',bg3:'#E9E4DA',ink:'#2F0409',tone:'duo',contrast:0,scanOn:true,scan:50,scanIdx:null,scanFlip:0,film:false,exposure:0,grain:10};
 const KEY='show-card-v7';
 const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
@@ -146,7 +149,6 @@ const up=s=>(s||'').toUpperCase().trim();
 const font=(size,w=800)=>w+' '+size.toFixed(2)+'px '+FONT;
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 // duotone: ink in the shadows, the paper (background) colour in the highlights, so whites stay white
-function duoColors(){return[hex(S.ink),hex(S.bg)]}
 // contrast -100..100 narrows (or widens) the window between black point and white point
 function toneCurve(tone){const c=S.contrast/100;
   if(tone==='duo')return c>=0?[0.06+0.22*c,0.9-0.25*c]:[0.06+0.06*c,0.9-0.35*c];
@@ -156,11 +158,11 @@ function toneCurve(tone){const c=S.contrast/100;
 // ink metrics at 100px: left/right ink edges relative to the pen, advance, cap height
 function m100(t,w=800){ctx.font=font(100,w);const m=ctx.measureText(t),c=ctx.measureText('H');return{l:m.actualBoundingBoxLeft/100,r:m.actualBoundingBoxRight/100,adv:m.width/100,cap:c.actualBoundingBoxAscent/100}}
 // size a single line so its ink runs margin to margin, but never taller than maxCap
-function fitLine(t,maxCap){const m=m100(t);let s=CW/(m.l+m.r);if(s*m.cap>maxCap)s=maxCap/m.cap;const w=(m.l+m.r)*s;return{t,s,cap:s*m.cap,x:(W-w)/2+m.l*s}}
+function fitLine(t,maxCap,maxW=CW){const m=m100(t);let s=maxW/(m.l+m.r);if(s*m.cap>maxCap)s=maxCap/m.cap;const w=(m.l+m.r)*s;return{t,s,cap:s*m.cap,x:(W-w)/2+m.l*s}}
 function layout(){
-  const top=up(S.top),pres=up(S.present),head=up(S.headline),date=up(S.date),t1=up(S.t1),t2=up(S.t2),ven=up(S.venue);
+  const top=up(S.top),pres=up(S.present),head=up(S.headline),date=up(dateText()),t1=up(S.t1),t2=up(S.t2),ven=up(S.venue);
   const L={};
-  L.top=top&&fitLine(top,46);
+  L.top=top&&fitLine(top,46,CW*0.7); // presented-by line: shrinks once it would pass 70% of the width
   if(pres){const m=m100(pres);const cap=21,s=cap/m.cap;L.pres={t:pres,s,cap,x:W/2,ls:s*0.18}}
   L.head=head&&fitLine(head,320);
   L.ven=ven&&fitLine(ven,320);
@@ -210,13 +212,16 @@ function render(forExport){
     else if(st.length===1)put(st[0],pos.date-(L.date.cap-st[0].cap)/2,'center')}
   if(L.ven)put(L.ven,pos.ven);
   ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();
-  ctx.fillStyle=S.ink;ctx.fillRect(B.x,B.y,B.w,B.h);
+  const duo=img&&proc&&effectiveTone()==='duo';
+  if(!duo){ctx.fillStyle=S.ink;ctx.fillRect(B.x,B.y,B.w,B.h)}
   if(img&&proc){
     const base=Math.max(B.w/proc.width,B.h/proc.height)*zoom,dw=proc.width*base,dh=proc.height*base;
     const mx=Math.abs(dw-B.w)/2,my=Math.abs(dh-B.h)/2;
     pan.x=Math.max(-mx,Math.min(mx,pan.x));pan.y=Math.max(-my,Math.min(my,pan.y));
     ctx.imageSmoothingQuality='high';
+    if(duo)ctx.globalCompositeOperation='multiply';
     ctx.drawImage(proc,B.x+(B.w-dw)/2+pan.x,B.y+(B.h-dh)/2+pan.y,dw,dh);
+    ctx.globalCompositeOperation='source-over';
     if(S.grain>0){ctx.globalCompositeOperation='overlay';ctx.globalAlpha=S.grain/100;
       ctx.drawImage(grainTile(),0,0,B.w/1.3,B.h/1.3,B.x,B.y,B.w,B.h);
       ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
@@ -243,6 +248,14 @@ __COLOURJS__
 __PRESETJS_SHOW__
 // ---------- UI ----------
 const fields=['top','present','headline','date','t1','t2','venue'];
+// date from the calendar, set as on the show card: WED. 2 DEC.
+function dateText(){
+  if(S.dateMode!=='pick'||!S.dateISO)return S.date;
+  const d=new Date(S.dateISO+'T12:00:00');if(isNaN(d))return S.date;
+  return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+'. '+d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+'.'}
+function dateUI(){const pick=S.dateMode==='pick';
+  document.querySelectorAll('#dateMode button').forEach(b=>b.classList.toggle('on',b.dataset.v===(pick?'pick':'text')));
+  $('dateCal').style.display=pick?'':'none';$('date').style.display=pick?'none':'';$('dateCal').value=S.dateISO||''}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function swatches(id,list,key){
   const el=$(id);el.innerHTML='';
@@ -251,7 +264,7 @@ function swatches(id,list,key){
   const p=document.createElement('input');p.type='color';p.value=S[key];
   p.oninput=e=>{S[key]=e.target.value;processPhoto();render();save()};p.onchange=()=>syncUI();el.appendChild(p);
 }
-function syncUI(){paperUI();
+function syncUI(){dateUI();paperUI();
   fields.forEach(k=>$(k).value=S[k]);
   document.querySelectorAll('#bgMode button').forEach(b=>b.onclick=()=>{S.bgMode=b.dataset.v;syncUI();render();save()});
 document.querySelectorAll('#tone button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.tone));
@@ -264,6 +277,8 @@ document.querySelectorAll('#tone button').forEach(b=>b.classList.toggle('on',b.d
   $('bg2W').style.display=S.bgMode==='1'?'none':'';$('bg3W').style.display=S.bgMode==='3'?'':'none';
   $('bg2W').querySelector('label').textContent=S.bgMode==='3'?'Gradient middle':'Gradient bottom';
 }
+document.querySelectorAll('#dateMode button').forEach(b=>b.onclick=()=>{S.dateMode=b.dataset.v;if(S.dateMode==='text'&&S.dateISO)S.date=dateText();syncUI();render();save()});
+$('dateCal').addEventListener('input',e=>{S.dateISO=e.target.value;render();save()});
 fields.forEach(k=>$(k).addEventListener('input',e=>{S[k]=e.target.value;render();save()}));
 document.querySelectorAll('#tone button').forEach(b=>b.onclick=()=>{S.tone=b.dataset.v;syncUI();processPhoto();save()});
 $('film').onchange=e=>{S.film=e.target.checked;processPhoto();save()};
