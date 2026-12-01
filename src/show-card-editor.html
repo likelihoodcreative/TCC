@@ -114,11 +114,11 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
 {
 const W=1080,H=1350,M=W*0.05,CW=W-2*M;
 const FONT='"alternate-gothic-atf", "Arial Narrow", sans-serif';
-const BGS=['#F999A3','#DE312D','#EB5E2D','#F2C230','#E9E4DA','#9FC3E7','#111111'];
+const BGS=['#DE312D','#F999A3','#EB5E2D','#F2C230','#E9E4DA','#9FC3E7','#111111'];
 const INKS=['#380208','#0D0D0D','#000000','#1F2A5C','#FFFFFF'];
 const DEFAULTS={paper:false,paperAmt:30,paperWarp:10,paperSeed:0,top:'The Corner, Clapham & Jubel',present:'Present',headline:'£5 Pints',date:'Every Wed.',t1:'All',t2:'Night',venue:'The Corner',
-  bg:'#F999A3',ink:'#380208',tone:'duo',contrast:0,scanOn:false,scan:50,film:false,exposure:0,grain:10};
-const KEY='show-card-v5';
+  bg:'#DE312D',ink:'#380208',tone:'duo',contrast:0,scanOn:false,scan:50,film:false,exposure:0,grain:10};
+const KEY='show-card-v6';
 const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
 function loadDefaultPhoto(){const i=new Image();i.onload=()=>setPhoto(i);i.src=DEFAULT_PHOTO}
 let S=Object.assign({},DEFAULTS);
