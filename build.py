@@ -17,11 +17,15 @@ MAP = {
  'corner-poster-editor.html': {'CALGARY':'fonts/calgary-script.otf','PLAIN':'fonts/calgary-script-no-calt.otf','PHOTO':'images/corner-default-photo.jpg',**SCANS},
  'dense-type-editor.html': {'PHOTO':'images/dense-default-photo.jpg',**SCANS},
  'show-card-editor.html': {'PHOTO':'images/corner-default-photo.jpg',**SCANS},
- 'index.html': {'THC':'images/thumb-corner.jpg','THD':'images/thumb-dense.jpg','THS':'images/thumb-show.jpg','THL':'images/thumb-logo.jpg'},
+ 'headliner-editor.html': {'PHOTO':'images/presets/crowns-group.jpg',**SCANS},
+ 'club-night-editor.html': {'PHOTO':'images/presets/bw-friends.jpg',**SCANS},
+ 'photo-studio.html': {**SCANS},
+ 'index.html': {'THC':'images/thumb-corner.jpg','THD':'images/thumb-dense.jpg','THS':'images/thumb-show.jpg','THL':'images/thumb-logo.jpg','THH':'images/thumb-headliner.jpg','THN':'images/thumb-club.jpg','THP':'images/thumb-studio.jpg'},
 }
 for name, m in MAP.items():
-    s = (R / 'src' / name).read_text().replace('__PHOTOJS__', photo_js).replace('__PAPERJS__', paper_js).replace('__SCANJS__', scan_js).replace('__COLOURJS__', colour_js).replace('__PRESETJS_CORNER__', preset_js['corner']).replace('__PRESETJS_DENSE__', preset_js['dense']).replace('__PRESETJS_SHOW__', preset_js['show'])
+    s = (R / 'src' / name).read_text().replace('__PHOTOJS__', photo_js).replace('__PAPERJS__', paper_js).replace('__SCANJS__', scan_js).replace('__COLOURJS__', colour_js).replace('__PRESETJS_CORNER__', preset_js['corner']).replace('__PRESETJS_DENSE__', preset_js['dense']).replace('__PRESETJS_SHOW__', preset_js['show']).replace('__PRESETJS_HEAD__', preset_js['head']).replace('__PRESETJS_CLUB__', preset_js['club'])
     for k, p in m.items(): s = s.replace(f'__{k}__', b64(p))
+    s = s.replace('__JSZIP__', (A / 'vendor/jszip.min.js').read_text())
     left = re.findall(r'__[A-Z0-9]+__', s)
     assert not left, (name, left)
     (R / name).write_text(s); print('built', name)

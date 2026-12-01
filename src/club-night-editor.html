@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, notranslate, noai, noimageai">
+<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="https://use.typekit.net/jnz7net.css">
+<title>Club Night</title>
+<style>
+
+:root{--bg:#141414;--panel:#1d1d1d;--line:#2e2e2e;--ink:#eee;--mute:#8a8a8a;--accent:#F999A3}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,sans-serif}
+.app{display:grid;grid-template-columns:340px 1fr;height:100vh}
+aside{text-transform:uppercase;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:20px 18px 40px}
+h1{font-family:"alternate-gothic-atf","Arial Narrow",sans-serif;font-weight:700;font-size:26px;letter-spacing:.01em;margin:0 0 2px;text-transform:uppercase}
+.sub{color:var(--mute);font-size:12px;margin-bottom:18px}
+fieldset:disabled{opacity:.35}
+fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:14px 0 6px}
+legend{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);padding:0 6px 0 0}
+label{display:block;font-size:12px;color:var(--mute);margin:8px 0 4px}
+label .v{float:right;color:#cfcfcf;font-variant-numeric:tabular-nums}
+input[type=text],select,textarea{text-transform:uppercase;width:100%;background:#111;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:8px 10px;font:inherit}
+input[type=text]:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+.row{display:flex;gap:10px}.row>div{flex:1}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.swatches{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:inset 0 0 0 1px #444}
+.sw.on{border-color:#fff}
+input[type=color]{width:30px;height:30px;border:0;background:none;padding:0;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#2a2a2a;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer}
+.btn:hover{border-color:#555}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#380208;font-weight:600;width:100%;padding:12px;margin-top:16px}
+.check{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:13px;margin-top:8px}
+.hint{font-size:11px;color:var(--mute);margin-top:6px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{flex:1;background:#111;color:var(--mute);border:0;padding:8px;font:inherit;cursor:pointer}
+.seg button.on{background:var(--accent);color:#380208}
+main{display:flex;align-items:center;justify-content:center;padding:28px;overflow:hidden;min-width:0}
+#stage{display:block;width:min(100%, calc((100vh - 56px) * 0.8));height:auto;aspect-ratio:1080/1350;box-shadow:0 20px 60px rgba(0,0,0,.5);touch-action:none}
+#stage.grabbing{cursor:grabbing!important}
+@media (max-width:820px){.app{grid-template-columns:1fr;height:auto}main{order:-1;padding:12px}#stage{width:100%}}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--mute);text-decoration:none;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin-bottom:16px}.back:hover{color:var(--ink);border-color:#555}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <a class="back" href="index.html">&larr; Back to brand tools</a>
+  <h1>Club Night</h1>
+  <div class="sub">1080 × 1350 PNG · stacked headline, repeating day, icons</div>
+
+  <fieldset><legend>Presets</legend>
+    <select id="presetSel" aria-label="Preset"></select>
+    <div class="hint">Loads a saved design: text, colours, photo and filter. Edit from there.</div>
+  </fieldset>
+
+  <fieldset><legend>Text</legend>
+    <label>Top line</label><input type="text" id="l1">
+    <label>Big line</label><input type="text" id="l2">
+    <label>Date</label>
+    <div class="seg" id="dateMode"><button data-v="pick">Pick a date</button><button data-v="text">Type text</button></div>
+    <input type="date" id="dateCal" style="margin-top:6px;width:100%;background:#111;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:8px 10px;font:inherit;color-scheme:dark">
+    <div id="dateTextW"><input type="text" id="date" style="margin-top:6px" placeholder="Date text"><input type="text" id="day" style="margin-top:6px" placeholder="Day (e.g. Saturday)"></div>
+    <label>Name</label><input type="text" id="name">
+    <label>Footer</label><input type="text" id="footer">
+    <div class="hint">The day repeats four times between pint and cocktail icons. The date reads like "November 28th".</div>
+  </fieldset>
+
+  <fieldset><legend>Photo</legend>
+    <div class="row">
+      <button class="btn" id="pick" style="flex:1">Upload photo</button>
+      <button class="btn" id="clearImg">Remove</button>
+    </div>
+    <input type="file" id="file" accept="image/*" hidden>
+    <div class="hint">Click the frame to add a photo. Drag it to move, scroll over it to resize.</div>
+    <label>Photo size <span class="v" id="zoomV">100%</span></label><input type="range" id="zoom" min="100" max="300" value="100">
+    <label class="check"><input type="checkbox" id="film"> Film look (Funsaver Ultramax 800)</label>
+    <label>Colour</label>
+    <div class="seg" id="tone"><button data-v="duo">Duotone</button><button data-v="bw">B&amp;W</button><button data-v="color">Colour</button><button data-v="map">Black / blue map</button></div>
+    <div class="hint">Duotone: the photo in B&amp;W, multiplied onto the background so its colour shows through.</div>
+    <div class="hint" id="toneNote"></div>
+    <label>Exposure <span class="v" id="exposureV">0.00</span></label><input type="range" id="exposure" min="-200" max="200" value="0">
+    <label>Contrast <span class="v" id="contrastV"></span></label><input type="range" id="contrast" min="-100" max="100" value="0">
+    <label>Grain <span class="v" id="grainV">0</span></label><input type="range" id="grain" min="0" max="20" value="0">
+    <div class="hint" id="grainNote"></div>
+    <button class="btn" id="resetPhoto" style="margin-top:10px;width:100%">Reset photo adjustments</button>
+  </fieldset>
+
+  <fieldset><legend>Colour</legend>
+    <button class="btn" id="randCol" type="button" style="width:100%">Colour presets: shuffle</button>
+    <div class="presets" id="presets"></div>
+    <div class="hint">Every preset passes 4.5:1 contrast between ink and background. Hover a preset to see its ratio.</div>
+    <label>Background</label>
+    <div class="seg" id="bgMode"><button data-v="1">Solid</button><button data-v="2">2 colours</button><button data-v="3">3 colours</button></div>
+    <label id="bgL1">Colour</label><div class="swatches" id="bgSw"></div>
+    <div id="bg2W"><label>Gradient bottom</label><div class="swatches" id="bg2Sw"></div></div>
+    <div id="bg3W"><label>Gradient bottom</label><div class="swatches" id="bg3Sw"></div></div>
+    <label>Ink</label><div class="swatches" id="inkSw"></div>
+  </fieldset>
+
+  <fieldset id="scanFs"><legend>Scanner</legend>
+    <label class="check"><input type="checkbox" id="scanOn"> Scanner texture</label>
+    <label>Strength <span class="v" id="scanV"></span></label><input type="range" id="scan" min="5" max="100" value="50">
+    <div class="row" style="align-items:center;margin-top:8px"><button class="btn" id="scanNew" type="button">New scan</button><span class="hint" id="scanNo" style="margin:0"></span></div>
+    <div class="hint">Photocopy scan over the whole poster: lifted blacks, banding, streaks and scratches. Use scanner or paper, not both.</div>
+  </fieldset>
+
+  <fieldset id="paperFs"><legend>Paper</legend>
+    <label class="check"><input type="checkbox" id="paper"> Paper texture</label>
+    <label>Level <span class="v" id="paperLvlV"></span></label><input type="range" id="paperLvl" min="1" max="3" step="1" value="1">
+    <div hidden><!-- sliders hidden for now; values fixed below -->
+    <label>Strength <span class="v" id="paperAmtV"></span></label><input type="range" id="paperAmt" min="5" max="100" value="30">
+    <label>Displacement <span class="v" id="paperWarpV"></span></label><input type="range" id="paperWarp" min="0" max="100" value="10">
+    </div>
+    <button class="btn" id="paperNew" type="button" style="width:100%;margin-top:6px">New texture</button>
+  </fieldset>
+
+  <button class="btn primary" id="download">Download PNG</button>
+  <div class="row" style="margin-top:8px"><button class="btn" id="reset" style="flex:1">Reset to template</button></div>
+</aside>
+<main><canvas id="stage" width="1080" height="1350"></canvas></main>
+</div>
+
+<script>
+{
+const W=1080,H=1350,M=W*0.05,CW=W-2*M;
+const FONT='"alternate-gothic-atf", "Arial Narrow", sans-serif';
+const BGS=['#E9E4DA','#EB5E2D','#F999A3','#646FFC'];
+const INKS=['#070B1D','#0D0D0D','#2F0409'];
+const DEFAULTS={paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,l1:'Meet me at the',l2:'Corner',date:'November 28th',day:'Saturday',dateMode:'pick',dateISO:'2026-11-28',name:'DJ from 9PM',footer:'The Corner, Clapham · 44-48 Clapham High St · London SW4 7UR',
+  bg:'#F999A3',bgMode:'1',bg2:'#EB5E2D',bg3:'#E9E4DA',ink:'#2F0409',tone:'duo',contrast:0,scanOn:true,scan:50,scanIdx:null,scanFlip:0,film:true,exposure:0,grain:0};
+const KEY='club-night-v1';
+const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
+function loadDefaultPhoto(){const i=new Image();i.onload=()=>setPhoto(i);i.src=DEFAULT_PHOTO}
+let S=Object.assign({},DEFAULTS);
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s)}catch(e){}
+for(const k in DEFAULTS)if(S[k]==null)S[k]=DEFAULTS[k];
+let img=null,pan={x:0,y:0},zoom=1;
+const cv=document.getElementById('stage'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const up=s=>(s||'').toUpperCase().trim();
+const font=(size,w=800)=>w+' '+size.toFixed(2)+'px '+FONT;
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+// duotone: ink in the shadows, the paper (background) colour in the highlights, so whites stay white
+// contrast -100..100 narrows (or widens) the window between black point and white point
+function toneCurve(tone){const c=S.contrast/100;
+  if(tone==='duo')return c>=0?[0.06+0.22*c,0.9-0.25*c]:[0.06+0.06*c,0.9-0.35*c];
+  return c>=0?[0.2*c,1-0.2*c]:[0.1*c,1-0.3*c]}
+
+
+// ---------- icons (Pint.svg, Cocktail.svg) ----------
+const ICON={pint:{w:87.6,h:127.64,p:new Path2D('M0 0L12.51 127.64L75.08 127.64L87.6 0Z')},
+  cocktail:{w:120.13,h:127.64,p:new Path2D('M120.13 0L0 0L53.81 60.54L53.81 100.89L30.03 127.64L90.1 127.64L66.32 100.89L66.32 60.54Z')}};
+const iconW=(k,h)=>ICON[k].w/ICON[k].h*h;
+function drawIcon(k,x,top,h,col){const I=ICON[k],s=h/I.h;ctx.save();ctx.translate(x,top);ctx.scale(s,s);ctx.fillStyle=col||S.ink;ctx.fill(I.p);ctx.restore()}
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function pickedDate(){if(S.dateMode!=='pick'||!S.dateISO)return null;const d=new Date(S.dateISO+'T12:00:00');return isNaN(d)?null:d}
+const ordinal=n=>n+(n%100>=11&&n%100<=13?'TH':['TH','ST','ND','RD','TH','TH','TH','TH','TH','TH'][n%10]);
+
+// draw the processed photo into a box (cover), optional extra zoom and focus point for crops
+function drawPhoto(B,forExport,extra,fx,fy){
+  ctx.save();ctx.beginPath();ctx.rect(B.x,B.y,B.w,B.h);ctx.clip();
+  const duo=img&&proc&&effectiveTone()==='duo';
+  if(!duo){ctx.fillStyle=S.ink;ctx.fillRect(B.x,B.y,B.w,B.h)}
+  if(img&&proc){
+    const z=zoom*(extra||1),base=Math.max(B.w/proc.width,B.h/proc.height)*z,dw=proc.width*base,dh=proc.height*base;
+    let ox,oy;
+    if(extra){ox=B.x+B.w/2-dw*(fx??0.5);oy=B.y+B.h/2-dh*(fy??0.5);ox=Math.min(B.x,Math.max(B.x+B.w-dw,ox));oy=Math.min(B.y,Math.max(B.y+B.h-dh,oy))}
+    else{const mx=Math.abs(dw-B.w)/2,my=Math.abs(dh-B.h)/2;pan.x=Math.max(-mx,Math.min(mx,pan.x));pan.y=Math.max(-my,Math.min(my,pan.y));ox=B.x+(B.w-dw)/2+pan.x;oy=B.y+(B.h-dh)/2+pan.y}
+    ctx.imageSmoothingQuality='high';
+    if(duo)ctx.globalCompositeOperation='multiply';
+    ctx.drawImage(proc,ox,oy,dw,dh);ctx.globalCompositeOperation='source-over';
+    if(S.grain>0){ctx.globalCompositeOperation='overlay';ctx.globalAlpha=S.grain/100;ctx.drawImage(grainTile(),0,0,B.w/1.3,B.h/1.3,B.x,B.y,B.w,B.h);ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}
+  }else if(!forExport&&!extra){ctx.fillStyle=S.bg;ctx.globalAlpha=.6;ctx.font='600 22px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('+ ADD PHOTO',B.x+B.w/2,B.y+B.h/2+8);ctx.globalAlpha=1}
+  ctx.restore();
+}
+function paintBg(){
+  if(S.bgMode==='1')ctx.fillStyle=S.bg;
+  else{const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,S.bg);if(S.bgMode==='2')g.addColorStop(1,S.bg2);else{g.addColorStop(0.5,S.bg2);g.addColorStop(1,S.bg3)}ctx.fillStyle=g}
+  ctx.fillRect(0,0,W,H)}
+function finish(){
+  if(S.paper){Paper.displace(ctx,W,H,S.paperSeed,S.paperWarp/25,()=>render());Paper.apply(ctx,W,H,S.paperSeed,Math.min(1,S.paperAmt/100*[1,1.5,2][(S.paperLvl||1)-1]),()=>render())}
+  scanDraw()}
+const put=(o,y,align)=>{ctx.font=font(o.s);ctx.textAlign=align||'left';ctx.fillStyle=o.col||S.ink;ctx.fillText(o.t,o.x,y)};
+
+// ---------- layout ----------
+function m100(t,w=800){ctx.font=font(100,w);ctx.textAlign='left';const m=ctx.measureText(t),c=ctx.measureText('H');return{l:m.actualBoundingBoxLeft/100,r:m.actualBoundingBoxRight/100,adv:m.width/100,cap:c.actualBoundingBoxAscent/100}}
+function fitLine(t,maxCap,maxW=CW,x0=M){const m=m100(t);let s=maxW/(m.l+m.r);if(s*m.cap>maxCap)s=maxCap/m.cap;const w=(m.l+m.r)*s;return{t,s,cap:s*m.cap,x:x0+(maxW-w)/2+m.l*s,w}}
+// a row of words with icons between (or either side), fitted to the width
+function iconRow(words,icons,maxCap,iconK){ // icons: kinds placed between words (between=true) or around
+  const ms=words.map(w=>m100(w)),cap=ms[0].cap,gapU=0.32;
+  const unit=(ws,s)=>ws.reduce((a,m)=>a+(m.l+m.r)*s,0);
+  // total width at size s
+  const tot=s=>{let w=unit(ms,s);icons.forEach(k=>{w+=iconW(k,cap*s*iconK)+2*gapU*cap*s});return w};
+  let s=CW/tot(1);if(s*cap>maxCap)s=maxCap/cap;
+  return{ms,s,cap:cap*s,ih:cap*s*iconK,gap:gapU*cap*s,w:tot(s)};
+}
+function layout(){
+  const l1=up(S.l1),l2=up(S.l2),date=up(dateText()),name=up(S.name),foot=up(S.footer);
+  const d=pickedDate(),day=up(d?DAYS[d.getDay()]:S.day);
+  const L={},pos={},g=22;
+  L.l1=l1&&fitLine(l1,130);L.l2=l2&&fitLine(l2,250);
+  L.days=day&&{words:[day,day,day,day],icons:['pint','cocktail','pint'],R:iconRow([day,day,day,day],['pint','cocktail','pint'],44,0.9)};
+  L.date=date&&{words:[date],R:iconRow([date],['pint','cocktail'],150,0.55)};
+  L.name=name&&fitLine(name,210);L.foot=foot&&fitLine(foot,22);
+  let y=M;
+  if(L.l1){y+=L.l1.cap;pos.l1=y;y+=L.l1.cap*0.22}
+  if(L.l2){y+=L.l2.cap;pos.l2=y;y+=g}
+  if(L.days){y+=L.days.R.cap;pos.days=y;y+=g*1.4}
+  const top=y;let yb=H-M;
+  if(L.foot){pos.foot=yb;yb-=L.foot.cap+g}
+  if(L.name){pos.name=yb;yb-=L.name.cap+L.name.cap*0.18}
+  if(L.date){pos.date=yb;yb-=L.date.R.cap+g*1.4}
+  const box={x:M,y:top,w:CW,h:Math.max(120,yb-top)};
+  return{L,pos,box};
+}
+
+// ---------- render ----------
+function drawRow(R,words,between,around,y){
+  let x=(W-R.w)/2;
+  const word=(i)=>{const m=R.ms[i];ctx.font=font(R.s);ctx.textAlign='left';ctx.fillStyle=S.ink;ctx.fillText(words[i],x+m.l*R.s,y);x+=(m.l+m.r)*R.s};
+  const icon=(k)=>{x+=R.gap;drawIcon(k,x,y-R.cap/2-R.ih/2,R.ih);x+=iconW(k,R.ih)+R.gap};
+  if(around){icon(around[0]);word(0);icon(around[1]);return}
+  words.forEach((w,i)=>{word(i);if(i<between.length)icon(between[i])});
+}
+function render(forExport){
+  const {L,pos,box:B}=layout();
+  paintBg();ctx.textBaseline='alphabetic';
+  if(L.l1)put(L.l1,pos.l1);
+  if(L.l2)put(L.l2,pos.l2);
+  if(L.days)drawRow(L.days.R,L.days.words,L.days.icons,null,pos.days);
+  drawPhoto(B,forExport);
+  if(L.date)drawRow(L.date.R,L.date.words,[],['pint','cocktail'],pos.date);
+  if(L.name)put(L.name,pos.name);
+  if(L.foot)put(L.foot,pos.foot);
+  finish();
+}
+
+__PHOTOJS__
+// ---------- paper ----------
+__PAPERJS__
+S.paperAmt=30;S.paperWarp=10; // fixed while the sliders are hidden (overrides older saved values)
+function paperUI(){$('paper').checked=S.paper;$('paperLvl').value=S.paperLvl||1;$('paperLvlV').textContent=(S.paperLvl||1)+' · ×'+[1,1.5,2][(S.paperLvl||1)-1];$('paperLvl').disabled=!S.paper;$('paperAmt').value=S.paperAmt;$('paperAmtV').textContent=S.paperAmt+'%';$('paperWarp').value=S.paperWarp;$('paperWarpV').textContent=S.paperWarp+'%';$('paperAmt').disabled=$('paperWarp').disabled=$('paperNew').disabled=!S.paper}
+$('paper').addEventListener('change',e=>{S.paper=e.target.checked;if(S.paper){S.scanOn=false;if(!S.paperSeed)S.paperSeed=Paper.newSeed()}syncUI();render();save()});
+$('paperAmt').addEventListener('input',e=>{S.paperAmt=+e.target.value;paperUI();render();save()});
+$('paperWarp').addEventListener('input',e=>{S.paperWarp=+e.target.value;paperUI();render();save()});
+$('paperLvl').addEventListener('input',e=>{S.paperLvl=+e.target.value;paperUI();render();save()});
+$('paperNew').addEventListener('click',()=>{S.paperSeed=Paper.newSeed();render();save()});
+__SCANJS__
+__COLOURJS__
+__PRESETJS_CLUB__
+// ---------- UI ----------
+const fields=['l1','l2','date','day','name','footer'];
+// date from the calendar, set as on the show card: WED. 2 DEC.
+function dateText(){const d=pickedDate();return d?MONTHS[d.getMonth()]+' '+ordinal(d.getDate()):S.date}
+function dateUI(){const pick=S.dateMode==='pick';
+  document.querySelectorAll('#dateMode button').forEach(b=>b.classList.toggle('on',b.dataset.v===(pick?'pick':'text')));
+  $('dateCal').style.display=pick?'':'none';$('dateTextW').style.display=pick?'none':'';$('dateCal').value=S.dateISO||''}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function swatches(id,list,key){
+  const el=$(id);el.innerHTML='';
+  list.forEach(c=>{const b=document.createElement('button');b.className='sw'+(S[key].toLowerCase()===c.toLowerCase()?' on':'');b.style.background=c;b.title=c;
+    b.onclick=()=>{S[key]=c;syncUI();processPhoto();render();save()};el.appendChild(b)});
+  const p=document.createElement('input');p.type='color';p.value=S[key];
+  p.oninput=e=>{S[key]=e.target.value;processPhoto();render();save()};p.onchange=()=>syncUI();el.appendChild(p);
+}
+function syncUI(){dateUI();paperUI();
+  fields.forEach(k=>$(k).value=S[k]);
+  document.querySelectorAll('#bgMode button').forEach(b=>b.onclick=()=>{S.bgMode=b.dataset.v;syncUI();render();save()});
+document.querySelectorAll('#tone button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.tone));
+  scanUI();
+  $('film').checked=S.film;$('exposure').value=S.exposure;$('grain').value=S.grain;
+  $('exposureV').textContent=(S.exposure>0?'+':'')+(S.exposure/100).toFixed(2);$('grainV').textContent=S.grain;
+  swatches('bgSw',BGS,'bg');swatches('inkSw',INKS,'ink');swatches('bg2Sw',BGS,'bg2');swatches('bg3Sw',BGS,'bg3');
+  document.querySelectorAll('#bgMode button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.bgMode));
+  $('bgL1').textContent=S.bgMode==='1'?'Colour':'Gradient top';
+  $('bg2W').style.display=S.bgMode==='1'?'none':'';$('bg3W').style.display=S.bgMode==='3'?'':'none';
+  $('bg2W').querySelector('label').textContent=S.bgMode==='3'?'Gradient middle':'Gradient bottom';
+}
+document.querySelectorAll('#dateMode button').forEach(b=>b.onclick=()=>{S.dateMode=b.dataset.v;if(S.dateMode==='text'&&pickedDate()){S.date=dateText();S.day=DAYS[pickedDate().getDay()]}syncUI();render();save()});
+$('dateCal').addEventListener('input',e=>{S.dateISO=e.target.value;render();save()});
+fields.forEach(k=>$(k).addEventListener('input',e=>{S[k]=e.target.value;render();save()}));
+document.querySelectorAll('#tone button').forEach(b=>b.onclick=()=>{S.tone=b.dataset.v;syncUI();processPhoto();save()});
+$('film').onchange=e=>{S.film=e.target.checked;processPhoto();save()};
+$('exposure').addEventListener('input',e=>{S.exposure=+e.target.value;syncUI();processPhoto();save()});
+
+$('grain').addEventListener('input',e=>{S.grain=+e.target.value;syncUI();render();save()});
+function setZoom(z){zoom=Math.max(1,Math.min(3,z));$('zoom').value=Math.round(zoom*100);$('zoomV').textContent=Math.round(zoom*100)+'%';render()}
+$('zoom').addEventListener('input',e=>setZoom(e.target.value/100));
+$('resetPhoto').onclick=()=>{S.tone=DEFAULTS.tone;S.contrast=0;S.film=DEFAULTS.film;S.exposure=0;S.grain=DEFAULTS.grain;pan={x:0,y:0};syncUI();setZoom(1);processPhoto();save()};
+function loadFile(f){if(!f||!f.type.startsWith('image/'))return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>setPhoto(i);i.src=r.result};r.readAsDataURL(f)}
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''};
+$('clearImg').onclick=()=>{img=null;src=srcData=proc=null;render()};
+cv.addEventListener('dragover',e=>e.preventDefault());
+cv.addEventListener('drop',e=>{e.preventDefault();loadFile(e.dataTransfer.files[0])});
+function toCanvas(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
+const inBox=p=>{const B=layout().box;return p.x>=B.x&&p.x<=B.x+B.w&&p.y>=B.y&&p.y<=B.y+B.h};
+let drag=null;
+cv.addEventListener('pointerdown',e=>{const p=toCanvas(e);if(!inBox(p))return;if(!img){$('file').click();return}
+  drag={sx:p.x,sy:p.y,px:pan.x,py:pan.y};cv.setPointerCapture(e.pointerId);cv.classList.add('grabbing')});
+cv.addEventListener('pointermove',e=>{const p=toCanvas(e);
+  if(!drag){cv.style.cursor=inBox(p)?(img?'grab':'pointer'):'default';return}
+  pan.x=drag.px+(p.x-drag.sx);pan.y=drag.py+(p.y-drag.sy);render()});
+cv.addEventListener('pointerup',()=>{drag=null;cv.classList.remove('grabbing')});
+cv.addEventListener('wheel',e=>{if(!img||!inBox(toCanvas(e)))return;e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*0.0015))},{passive:false});
+$('download').onclick=()=>{render(true);cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);
+  const slug=(S.l2||'poster').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  a.download='club-night-'+slug+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);render()},'image/png')};
+$('reset').onclick=()=>{S=Object.assign({},DEFAULTS);syncUI();loadDefaultPhoto();save()};
+
+syncUI();render();loadDefaultPhoto();
+document.fonts.addEventListener('loadingdone',()=>render());
+Promise.all([document.fonts.load('800 40px "alternate-gothic-atf"'),document.fonts.load('700 40px "alternate-gothic-atf"')]).then(()=>render(),()=>{});
+}
+</script>
+</body>
+</html>

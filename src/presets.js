@@ -14,7 +14,7 @@ function loadPreset(p){
   else{const i=new Image();i.onload=()=>{setPhoto(i);after()};i.src=DEFAULT_PHOTO}
   applyPreset({stops:p.stops,ink:p.ink});
 }
-{const sel=$('presetSel');
+{const sel=$('presetSel');if(!TOOL_PRESETS.length)sel.closest('fieldset').hidden=true;
   sel.innerHTML='<option value="">Choose a preset…</option>'+TOOL_PRESETS.map((p,i)=>'<option value="'+i+'">'+p.name.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');
   sel.addEventListener('change',()=>{if(sel.value!=='')loadPreset(TOOL_PRESETS[+sel.value])});
   const fromHash=()=>{const h=decodeURIComponent(location.hash.slice(1)).toLowerCase();

@@ -157,7 +157,7 @@ function toneCurve(tone){const c=S.contrast/100;
 
 // ---------- layout ----------
 // ink metrics at 100px: left/right ink edges relative to the pen, advance, cap height
-function m100(t,w=800){ctx.font=font(100,w);const m=ctx.measureText(t),c=ctx.measureText('H');return{l:m.actualBoundingBoxLeft/100,r:m.actualBoundingBoxRight/100,adv:m.width/100,cap:c.actualBoundingBoxAscent/100}}
+function m100(t,w=800){ctx.font=font(100,w);ctx.textAlign='left';const m=ctx.measureText(t),c=ctx.measureText('H');return{l:m.actualBoundingBoxLeft/100,r:m.actualBoundingBoxRight/100,adv:m.width/100,cap:c.actualBoundingBoxAscent/100}}
 // size a single line so its ink runs margin to margin, but never taller than maxCap
 function fitLine(t,maxCap,maxW=CW){const m=m100(t);let s=maxW/(m.l+m.r);if(s*m.cap>maxCap)s=maxCap/m.cap;const w=(m.l+m.r)*s;return{t,s,cap:s*m.cap,x:(W-w)/2+m.l*s}}
 function layout(){
