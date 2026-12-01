@@ -116,6 +116,7 @@ label .v{float:right;color:#cfcfcf;font-variant-numeric:tabular-nums}
 
   <fieldset id="paperFs"><legend>Paper</legend>
     <label class="check"><input type="checkbox" id="paper"> Paper texture</label>
+    <label>Level <span class="v" id="paperLvlV"></span></label><input type="range" id="paperLvl" min="1" max="3" step="1" value="1">
     <div hidden><!-- sliders hidden for now; values fixed below -->
     <label>Strength <span class="v" id="paperAmtV"></span></label><input type="range" id="paperAmt" min="5" max="100" value="30">
     <label>Displacement <span class="v" id="paperWarpV"></span></label><input type="range" id="paperWarp" min="0" max="100" value="10">
@@ -144,7 +145,7 @@ const BORDER_SIZE=50,BORDER_SOFT=40;
 const greyHex=g=>{const v=Math.round(255*(1-g/100)).toString(16).padStart(2,'0');return '#'+v+v+v};
 const BGS=['#DE312D','#EB5E2D','#F2C230','#2E7D5B','#1F4FA3','#D93A6A','#111111','#F3EDE2'];
 const INKS=['#0D0D0D','#000000','#FFFFFF','#F3EDE2','#EB5E2D'];
-const DEFAULTS={scanOn:false,scan:50,paper:false,paperAmt:30,paperWarp:10,paperSeed:0,kicker:"WHAT'S ON",title:'Wednesday',titleScale:100,swash:false,subtitle:'JUBEL',left:'£5\nPINTS',right:'ALL\nNIGHT',footer:'WEDNESDAYS',address:'44-48 Clapham High St,\nLondon SW4 7UR',bg:'#DE312D',bgMode:'1',bg2:'#EB5E2D',bg3:'#F2C230',ink:'#0D0D0D',logo:true,border:false,grey:27,film:true,exposure:0,grain:10,bw:false};
+const DEFAULTS={scanOn:false,scan:50,paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,kicker:"WHAT'S ON",title:'Wednesday',titleScale:100,swash:false,subtitle:'JUBEL',left:'£5\nPINTS',right:'ALL\nNIGHT',footer:'WEDNESDAYS',address:'44-48 Clapham High St,\nLondon SW4 7UR',bg:'#DE312D',bgMode:'1',bg2:'#EB5E2D',bg3:'#F2C230',ink:'#0D0D0D',logo:true,border:false,grey:27,film:true,exposure:0,grain:10,bw:false};
 const KEY='corner-poster-v4';
 const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
 function loadDefaultPhoto(){const i=new Image();i.onload=()=>setPhoto(i);i.src=DEFAULT_PHOTO}
@@ -210,7 +211,7 @@ function render(forExport){
   ctx.save();ctx.translate(W/2,H/2);ctx.scale(k,k);ctx.translate(-W/2,-H/2);
   renderContent(forExport);
   ctx.restore();
-  if(S.paper){Paper.displace(ctx,W,H,S.paperSeed,S.paperWarp/25,()=>render());Paper.apply(ctx,W,H,S.paperSeed,S.paperAmt/100,()=>render())}
+  if(S.paper){Paper.displace(ctx,W,H,S.paperSeed,S.paperWarp/25,()=>render());Paper.apply(ctx,W,H,S.paperSeed,Math.min(1,S.paperAmt/100*[1,1.5,2][(S.paperLvl||1)-1]),()=>render())} // level 1/2/3 = strength x1/x1.5/x2
   scanDraw();
 }
 function renderContent(forExport){
@@ -436,10 +437,11 @@ function buildLUT(film,ev,bw){
 // ---------- paper ----------
 __PAPERJS__
 S.paperAmt=30;S.paperWarp=10; // fixed while the sliders are hidden (overrides older saved values)
-function paperUI(){$('paper').checked=S.paper;$('paperAmt').value=S.paperAmt;$('paperAmtV').textContent=S.paperAmt+'%';$('paperWarp').value=S.paperWarp;$('paperWarpV').textContent=S.paperWarp+'%';$('paperAmt').disabled=$('paperWarp').disabled=$('paperNew').disabled=!S.paper}
+function paperUI(){$('paper').checked=S.paper;$('paperLvl').value=S.paperLvl||1;$('paperLvlV').textContent=(S.paperLvl||1)+' · ×'+[1,1.5,2][(S.paperLvl||1)-1];$('paperLvl').disabled=!S.paper;$('paperAmt').value=S.paperAmt;$('paperAmtV').textContent=S.paperAmt+'%';$('paperWarp').value=S.paperWarp;$('paperWarpV').textContent=S.paperWarp+'%';$('paperAmt').disabled=$('paperWarp').disabled=$('paperNew').disabled=!S.paper}
 $('paper').addEventListener('change',e=>{S.paper=e.target.checked;if(S.paper){S.scanOn=false;if(!S.paperSeed)S.paperSeed=Paper.newSeed()}paperUI();scanUI();render();save()});
 $('paperAmt').addEventListener('input',e=>{S.paperAmt=+e.target.value;paperUI();render();save()});
 $('paperWarp').addEventListener('input',e=>{S.paperWarp=+e.target.value;paperUI();render();save()});
+$('paperLvl').addEventListener('input',e=>{S.paperLvl=+e.target.value;paperUI();render();save()});
 $('paperNew').addEventListener('click',()=>{S.paperSeed=Paper.newSeed();render();save()});
 __SCANJS__
 // ---------- UI ----------

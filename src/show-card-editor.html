@@ -97,6 +97,7 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
 
   <fieldset id="paperFs"><legend>Paper</legend>
     <label class="check"><input type="checkbox" id="paper"> Paper texture</label>
+    <label>Level <span class="v" id="paperLvlV"></span></label><input type="range" id="paperLvl" min="1" max="3" step="1" value="1">
     <div hidden><!-- sliders hidden for now; values fixed below -->
     <label>Strength <span class="v" id="paperAmtV"></span></label><input type="range" id="paperAmt" min="5" max="100" value="30">
     <label>Displacement <span class="v" id="paperWarpV"></span></label><input type="range" id="paperWarp" min="0" max="100" value="10">
@@ -116,7 +117,7 @@ const W=1080,H=1350,M=W*0.05,CW=W-2*M;
 const FONT='"alternate-gothic-atf", "Arial Narrow", sans-serif';
 const BGS=['#DE312D','#F999A3','#EB5E2D','#F2C230','#E9E4DA','#9FC3E7','#111111'];
 const INKS=['#380208','#0D0D0D','#000000','#1F2A5C','#FFFFFF'];
-const DEFAULTS={paper:false,paperAmt:30,paperWarp:10,paperSeed:0,top:'The Corner, Clapham & Jubel',present:'Present',headline:'£5 Pints',date:'Every Wed.',t1:'All',t2:'Night',venue:'The Corner',
+const DEFAULTS={paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,top:'The Corner, Clapham & Jubel',present:'Present',headline:'£5 Pints',date:'Every Wed.',t1:'All',t2:'Night',venue:'The Corner',
   bg:'#DE312D',ink:'#380208',tone:'duo',contrast:0,scanOn:false,scan:50,film:false,exposure:0,grain:10};
 const KEY='show-card-v6';
 const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
@@ -204,7 +205,7 @@ function render(forExport){
     ctx.fillStyle=S.bg;ctx.globalAlpha=.6;ctx.font='600 22px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('+ ADD PHOTO',B.x+B.w/2,B.y+B.h/2+8);ctx.globalAlpha=1;
   }
   ctx.restore();
-  if(S.paper){Paper.displace(ctx,W,H,S.paperSeed,S.paperWarp/25,()=>render());Paper.apply(ctx,W,H,S.paperSeed,S.paperAmt/100,()=>render())}
+  if(S.paper){Paper.displace(ctx,W,H,S.paperSeed,S.paperWarp/25,()=>render());Paper.apply(ctx,W,H,S.paperSeed,Math.min(1,S.paperAmt/100*[1,1.5,2][(S.paperLvl||1)-1]),()=>render())} // level 1/2/3 = strength x1/x1.5/x2
   scanDraw();
 }
 
@@ -212,10 +213,11 @@ __PHOTOJS__
 // ---------- paper ----------
 __PAPERJS__
 S.paperAmt=30;S.paperWarp=10; // fixed while the sliders are hidden (overrides older saved values)
-function paperUI(){$('paper').checked=S.paper;$('paperAmt').value=S.paperAmt;$('paperAmtV').textContent=S.paperAmt+'%';$('paperWarp').value=S.paperWarp;$('paperWarpV').textContent=S.paperWarp+'%';$('paperAmt').disabled=$('paperWarp').disabled=$('paperNew').disabled=!S.paper}
+function paperUI(){$('paper').checked=S.paper;$('paperLvl').value=S.paperLvl||1;$('paperLvlV').textContent=(S.paperLvl||1)+' · ×'+[1,1.5,2][(S.paperLvl||1)-1];$('paperLvl').disabled=!S.paper;$('paperAmt').value=S.paperAmt;$('paperAmtV').textContent=S.paperAmt+'%';$('paperWarp').value=S.paperWarp;$('paperWarpV').textContent=S.paperWarp+'%';$('paperAmt').disabled=$('paperWarp').disabled=$('paperNew').disabled=!S.paper}
 $('paper').addEventListener('change',e=>{S.paper=e.target.checked;if(S.paper){S.scanOn=false;if(!S.paperSeed)S.paperSeed=Paper.newSeed()}syncUI();render();save()});
 $('paperAmt').addEventListener('input',e=>{S.paperAmt=+e.target.value;paperUI();render();save()});
 $('paperWarp').addEventListener('input',e=>{S.paperWarp=+e.target.value;paperUI();render();save()});
+$('paperLvl').addEventListener('input',e=>{S.paperLvl=+e.target.value;paperUI();render();save()});
 $('paperNew').addEventListener('click',()=>{S.paperSeed=Paper.newSeed();render();save()});
 __SCANJS__
 // ---------- UI ----------
