@@ -59,6 +59,11 @@ label .v{float:right;color:#cfcfcf;font-variant-numeric:tabular-nums}
   <h1>What's On</h1>
   <div class="sub">1080 × 1350 PNG · Jubel Wednesdays template</div>
 
+  <fieldset><legend>Presets</legend>
+    <select id="presetSel" aria-label="Preset"></select>
+    <div class="hint">Loads a saved design: text, colours, photo and filter. Edit from there.</div>
+  </fieldset>
+
   <fieldset><legend>Top</legend>
     <label>Kicker</label><input type="text" id="kicker">
     <label>Script title</label><input type="text" id="title">
@@ -601,6 +606,30 @@ function toneUI(){const blocked=usesBlue();
 {const st=document.createElement('style');st.textContent='.seg button.blocked{opacity:.45;text-decoration:line-through}';document.head.appendChild(st)}
 {let last=null;const base=render;
   render=function(x){const t=effectiveTone();if(t!==last){last=t;if(typeof srcData!=='undefined'&&srcData)processPhoto()}toneUI();return base(x)}}
+
+// ---------- presets ----------
+// Saved designs for this tool. Choosing one loads its text, colours, photo filter and photo
+// (photos from assets/images/presets/, so they load from the site or the repo folder).
+const TOOL_PRESETS=[{"name": "Jubel Wednesdays", "fields": {"title": "Wednesday", "subtitle": "Jubel", "left": "£5\nPints", "right": "All\nNight", "footer": "Wednesdays"}, "stops": ["#EB5E2D"], "ink": "#0D0D0D", "tone": "color", "photo": null, "dy": 0}, {"name": "Margarita Day", "fields": {"title": "Sunday", "subtitle": "Margarita Day", "left": "£7.50\nMargaritas", "right": "20% Off\nPizza", "footer": "Bank Holiday"}, "stops": ["#F999A3", "#E9E4DA"], "ink": "#2F0409", "tone": "color", "photo": "pizza", "dy": 0}, {"name": "It's a Date", "fields": {"title": "Thursday", "subtitle": "It's a Date", "left": "Speed\nDating", "right": "15\nMatches", "footer": "10 December"}, "stops": ["#E9E4DA"], "ink": "#2F0409", "tone": "color", "photo": "sofa-couple", "dy": 170}, {"name": "222", "fields": {"title": "Wednesday", "subtitle": "222", "left": "Meet\nNew People", "right": "We Plan\nYour Night", "footer": "16 December"}, "stops": ["#646FFC"], "ink": "#070B1D", "tone": "bw", "photo": "balloons-30", "dy": 0}, {"name": "Thursdays till 2AM", "fields": {"kicker": "You can't be any geek off the street", "title": "Thursday", "subtitle": "Open till 2AM", "left": "DJ\nfrom 9PM", "right": "Until\nChristmas", "footer": "Every Thursday"}, "stops": ["#EB5E2D", "#F999A3"], "ink": "#0D0D0D", "tone": "bw", "photo": "cake-carry", "dy": 0}];
+const presetSlug=n=>n.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+let presetPending=false;
+{const base=loadDefaultPhoto;loadDefaultPhoto=function(){if(!presetPending)base()}} // a preset's photo wins over the default
+function loadPreset(p){
+  S=Object.assign({},DEFAULTS,{scanOn:S.scanOn,scan:S.scan,scanIdx:S.scanIdx,scanFlip:S.scanFlip,paper:S.paper,paperLvl:S.paperLvl,paperSeed:S.paperSeed},p.fields);
+  S.tone=p.tone;
+  presetPending=true;
+  const after=()=>{presetPending=false;pan.y=p.dy||0;render()};
+  if(p.photo){const i=new Image();i.onload=()=>{setPhoto(i);after()};i.onerror=()=>{presetPending=false;render()};i.src='assets/images/presets/'+p.photo+'.jpg'}
+  else{const i=new Image();i.onload=()=>{setPhoto(i);after()};i.src=DEFAULT_PHOTO}
+  applyPreset({stops:p.stops,ink:p.ink});
+}
+{const sel=$('presetSel');
+  sel.innerHTML='<option value="">Choose a preset…</option>'+TOOL_PRESETS.map((p,i)=>'<option value="'+i+'">'+p.name.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');
+  sel.addEventListener('change',()=>{if(sel.value!=='')loadPreset(TOOL_PRESETS[+sel.value])});
+  const fromHash=()=>{const h=decodeURIComponent(location.hash.slice(1)).toLowerCase();
+    const m=h&&TOOL_PRESETS.find(p=>presetSlug(p.name)===h);
+    if(m){presetPending=true;setTimeout(()=>{sel.value=String(TOOL_PRESETS.indexOf(m));loadPreset(m)},0)}};
+  fromHash();addEventListener('hashchange',fromHash);}
 
 // ---------- UI ----------
 const fields=['kicker','title','subtitle','left','right','footer','address'];

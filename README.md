@@ -33,6 +33,8 @@ python3 build.py
 
 `src/colours.js` holds the TCC palette (backgrounds #E9E4DA #EB5E2D #F999A3 #646FFC, inks #070B1D #0D0D0D #2F0409) and the colour presets: every solid or gradient background and ink pairing at 4.5:1 contrast or better. It is inlined into the poster editors; Logo shuffle has its own copy for backgrounds only.
 
+Presets: `src/presets.json` holds saved designs per editor (text, colours, photo filter, photo). Each editor has a Presets menu, and `editor.html#preset-name` opens one directly (the menu page links them). Preset photos live in `assets/images/presets/` and load from the site or repo folder.
+
 ## Fonts
 
 - **Alternate Gothic ATF** and the menu page's Calgary Script load from the Adobe Fonts kit (`use.typekit.net/jnz7net.css`). Add every domain the pages are served from (for example the GitHub Pages domain) to the kit's web project in Adobe Fonts, or the canvas falls back to a system font.

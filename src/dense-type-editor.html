@@ -53,6 +53,11 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
   <h1>Dense Type</h1>
   <div class="sub">1080 × 1350 PNG · every line fills margin to margin</div>
 
+  <fieldset><legend>Presets</legend>
+    <select id="presetSel" aria-label="Preset"></select>
+    <div class="hint">Loads a saved design: text, colours, photo and filter. Edit from there.</div>
+  </fieldset>
+
   <fieldset><legend>Header</legend>
     <label>Line 1</label><input type="text" id="l1">
     <label>Line 2 · address, then The Corner, Clapham (fixed, twice the size)</label><input type="text" id="l2a">
@@ -241,6 +246,7 @@ $('paperLvl').addEventListener('input',e=>{S.paperLvl=+e.target.value;paperUI();
 $('paperNew').addEventListener('click',()=>{S.paperSeed=Paper.newSeed();render();save()});
 __SCANJS__
 __COLOURJS__
+__PRESETJS_DENSE__
 // ---------- UI ----------
 const fields=['l1','l2a','l3','word'];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}

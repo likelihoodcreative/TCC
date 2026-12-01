@@ -1,0 +1,250 @@
+{
+ "corner": [
+  {
+   "name": "Jubel Wednesdays",
+   "fields": {
+    "title": "Wednesday",
+    "subtitle": "Jubel",
+    "left": "£5\nPints",
+    "right": "All\nNight",
+    "footer": "Wednesdays"
+   },
+   "stops": [
+    "#EB5E2D"
+   ],
+   "ink": "#0D0D0D",
+   "tone": "color",
+   "photo": null,
+   "dy": 0
+  },
+  {
+   "name": "Margarita Day",
+   "fields": {
+    "title": "Sunday",
+    "subtitle": "Margarita Day",
+    "left": "£7.50\nMargaritas",
+    "right": "20% Off\nPizza",
+    "footer": "Bank Holiday"
+   },
+   "stops": [
+    "#F999A3",
+    "#E9E4DA"
+   ],
+   "ink": "#2F0409",
+   "tone": "color",
+   "photo": "pizza",
+   "dy": 0
+  },
+  {
+   "name": "It's a Date",
+   "fields": {
+    "title": "Thursday",
+    "subtitle": "It's a Date",
+    "left": "Speed\nDating",
+    "right": "15\nMatches",
+    "footer": "10 December"
+   },
+   "stops": [
+    "#E9E4DA"
+   ],
+   "ink": "#2F0409",
+   "tone": "color",
+   "photo": "sofa-couple",
+   "dy": 170
+  },
+  {
+   "name": "222",
+   "fields": {
+    "title": "Wednesday",
+    "subtitle": "222",
+    "left": "Meet\nNew People",
+    "right": "We Plan\nYour Night",
+    "footer": "16 December"
+   },
+   "stops": [
+    "#646FFC"
+   ],
+   "ink": "#070B1D",
+   "tone": "bw",
+   "photo": "balloons-30",
+   "dy": 0
+  },
+  {
+   "name": "Thursdays till 2AM",
+   "fields": {
+    "kicker": "You can't be any geek off the street",
+    "title": "Thursday",
+    "subtitle": "Open till 2AM",
+    "left": "DJ\nfrom 9PM",
+    "right": "Until\nChristmas",
+    "footer": "Every Thursday"
+   },
+   "stops": [
+    "#EB5E2D",
+    "#F999A3"
+   ],
+   "ink": "#0D0D0D",
+   "tone": "bw",
+   "photo": "cake-carry",
+   "dy": 0
+  }
+ ],
+ "show": [
+  {
+   "name": "Pumpkin Carving",
+   "fields": {
+    "top": "Meet me at the Corner",
+    "present": "",
+    "headline": "Pumpkin Carving",
+    "date": "Thu. 29 Oct.",
+    "t1": "5:00",
+    "t2": "p.m.",
+    "venue": "The Corner"
+   },
+   "stops": [
+    "#EB5E2D"
+   ],
+   "ink": "#2F0409",
+   "tone": "duo",
+   "photo": "terrace",
+   "dy": 0
+  },
+  {
+   "name": "Astrology Circles",
+   "fields": {
+    "top": "Astrology Circles",
+    "present": "presents",
+    "headline": "Reading Pop-Up",
+    "date": "Wed. 7 Oct.",
+    "t1": "5:30",
+    "t2": "p.m.",
+    "venue": "The Corner"
+   },
+   "stops": [
+    "#E9E4DA"
+   ],
+   "ink": "#070B1D",
+   "tone": "duo",
+   "photo": "bw-stairs",
+   "dy": 0
+  },
+  {
+   "name": "Aussie Xmas Quiz",
+   "fields": {
+    "top": "The Weekly Fifty",
+    "present": "presents",
+    "headline": "Aussie Xmas Quiz",
+    "date": "Wed. 2 Dec.",
+    "t1": "6:30",
+    "t2": "p.m.",
+    "venue": "The Corner"
+   },
+   "stops": [
+    "#F999A3"
+   ],
+   "ink": "#2F0409",
+   "tone": "duo",
+   "photo": "card-game",
+   "dy": 0
+  },
+  {
+   "name": "Friday Nights",
+   "fields": {
+    "top": "You can't be any geek off the street",
+    "present": "",
+    "headline": "Friday Nights",
+    "date": "Fri. 27 Nov.",
+    "t1": "DJ",
+    "t2": "9PM",
+    "venue": "The Corner"
+   },
+   "stops": [
+    "#646FFC",
+    "#E9E4DA"
+   ],
+   "ink": "#070B1D",
+   "tone": "duo",
+   "photo": "bw-friends",
+   "dy": 0
+  }
+ ],
+ "dense": [
+  {
+   "name": "Saturday Nights",
+   "fields": {
+    "l1": "Saturday 28 Nov, DJ from 9PM",
+    "l3": "Meet me at the Corner",
+    "word": "Dance"
+   },
+   "stops": [
+    "#F999A3"
+   ],
+   "ink": "#070B1D",
+   "tone": "map",
+   "photo": "crowns-group",
+   "dy": 0
+  },
+  {
+   "name": "Paint Your Mate",
+   "fields": {
+    "l1": "Wednesday 25 Nov",
+    "l3": "Paint Your Mate",
+    "word": "Xmas"
+   },
+   "stops": [
+    "#EB5E2D",
+    "#F999A3"
+   ],
+   "ink": "#0D0D0D",
+   "tone": "bw",
+   "photo": "birthday-sash",
+   "dy": 0
+  },
+  {
+   "name": "LDN Chapters",
+   "fields": {
+    "l1": "Tuesday 15 Dec, 6PM",
+    "l3": "LDN Chapters",
+    "word": "Read"
+   },
+   "stops": [
+    "#E9E4DA"
+   ],
+   "ink": "#070B1D",
+   "tone": "map",
+   "photo": "bw-stairs",
+   "dy": 0
+  },
+  {
+   "name": "Bauble Paint & Sip",
+   "fields": {
+    "l1": "Thursday 10 Dec, 6PM",
+    "l3": "Bauble Paint & Sip",
+    "word": "Sip"
+   },
+   "stops": [
+    "#F999A3",
+    "#E9E4DA"
+   ],
+   "ink": "#2F0409",
+   "tone": "color",
+   "photo": "cocktails",
+   "dy": 0
+  },
+  {
+   "name": "New Year's Eve",
+   "fields": {
+    "l1": "Thursday 31 Dec, from 10PM",
+    "l3": "New Year's Eve",
+    "word": "NYE"
+   },
+   "stops": [
+    "#EB5E2D"
+   ],
+   "ink": "#0D0D0D",
+   "tone": "color",
+   "photo": "crowns-group",
+   "dy": 0
+  }
+ ]
+}

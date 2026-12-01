@@ -59,6 +59,11 @@ label .v{float:right;color:#cfcfcf;font-variant-numeric:tabular-nums}
   <h1>What's On</h1>
   <div class="sub">1080 × 1350 PNG · Jubel Wednesdays template</div>
 
+  <fieldset><legend>Presets</legend>
+    <select id="presetSel" aria-label="Preset"></select>
+    <div class="hint">Loads a saved design: text, colours, photo and filter. Edit from there.</div>
+  </fieldset>
+
   <fieldset><legend>Top</legend>
     <label>Kicker</label><input type="text" id="kicker">
     <label>Script title</label><input type="text" id="title">
@@ -453,6 +458,7 @@ $('paperLvl').addEventListener('input',e=>{S.paperLvl=+e.target.value;paperUI();
 $('paperNew').addEventListener('click',()=>{S.paperSeed=Paper.newSeed();render();save()});
 __SCANJS__
 __COLOURJS__
+__PRESETJS_CORNER__
 // ---------- UI ----------
 const fields=['kicker','title','subtitle','left','right','footer','address'];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}

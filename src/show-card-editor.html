@@ -53,6 +53,11 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
   <h1>Show Card</h1>
   <div class="sub">1080 × 1350 PNG · letterpress show card layout</div>
 
+  <fieldset><legend>Presets</legend>
+    <select id="presetSel" aria-label="Preset"></select>
+    <div class="hint">Loads a saved design: text, colours, photo and filter. Edit from there.</div>
+  </fieldset>
+
   <fieldset><legend>Text</legend>
     <label>Presented by</label><input type="text" id="top">
     <label>Small line</label><input type="text" id="present">
@@ -235,6 +240,7 @@ $('paperLvl').addEventListener('input',e=>{S.paperLvl=+e.target.value;paperUI();
 $('paperNew').addEventListener('click',()=>{S.paperSeed=Paper.newSeed();render();save()});
 __SCANJS__
 __COLOURJS__
+__PRESETJS_SHOW__
 // ---------- UI ----------
 const fields=['top','present','headline','date','t1','t2','venue'];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}

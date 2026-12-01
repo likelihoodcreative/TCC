@@ -53,6 +53,11 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
   <h1>Show Card</h1>
   <div class="sub">1080 × 1350 PNG · letterpress show card layout</div>
 
+  <fieldset><legend>Presets</legend>
+    <select id="presetSel" aria-label="Preset"></select>
+    <div class="hint">Loads a saved design: text, colours, photo and filter. Edit from there.</div>
+  </fieldset>
+
   <fieldset><legend>Text</legend>
     <label>Presented by</label><input type="text" id="top">
     <label>Small line</label><input type="text" id="present">
@@ -513,6 +518,30 @@ function toneUI(){const blocked=usesBlue();
 {const st=document.createElement('style');st.textContent='.seg button.blocked{opacity:.45;text-decoration:line-through}';document.head.appendChild(st)}
 {let last=null;const base=render;
   render=function(x){const t=effectiveTone();if(t!==last){last=t;if(typeof srcData!=='undefined'&&srcData)processPhoto()}toneUI();return base(x)}}
+
+// ---------- presets ----------
+// Saved designs for this tool. Choosing one loads its text, colours, photo filter and photo
+// (photos from assets/images/presets/, so they load from the site or the repo folder).
+const TOOL_PRESETS=[{"name": "Pumpkin Carving", "fields": {"top": "Meet me at the Corner", "present": "", "headline": "Pumpkin Carving", "date": "Thu. 29 Oct.", "t1": "5:00", "t2": "p.m.", "venue": "The Corner"}, "stops": ["#EB5E2D"], "ink": "#2F0409", "tone": "duo", "photo": "terrace", "dy": 0}, {"name": "Astrology Circles", "fields": {"top": "Astrology Circles", "present": "presents", "headline": "Reading Pop-Up", "date": "Wed. 7 Oct.", "t1": "5:30", "t2": "p.m.", "venue": "The Corner"}, "stops": ["#E9E4DA"], "ink": "#070B1D", "tone": "duo", "photo": "bw-stairs", "dy": 0}, {"name": "Aussie Xmas Quiz", "fields": {"top": "The Weekly Fifty", "present": "presents", "headline": "Aussie Xmas Quiz", "date": "Wed. 2 Dec.", "t1": "6:30", "t2": "p.m.", "venue": "The Corner"}, "stops": ["#F999A3"], "ink": "#2F0409", "tone": "duo", "photo": "card-game", "dy": 0}, {"name": "Friday Nights", "fields": {"top": "You can't be any geek off the street", "present": "", "headline": "Friday Nights", "date": "Fri. 27 Nov.", "t1": "DJ", "t2": "9PM", "venue": "The Corner"}, "stops": ["#646FFC", "#E9E4DA"], "ink": "#070B1D", "tone": "duo", "photo": "bw-friends", "dy": 0}];
+const presetSlug=n=>n.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+let presetPending=false;
+{const base=loadDefaultPhoto;loadDefaultPhoto=function(){if(!presetPending)base()}} // a preset's photo wins over the default
+function loadPreset(p){
+  S=Object.assign({},DEFAULTS,{scanOn:S.scanOn,scan:S.scan,scanIdx:S.scanIdx,scanFlip:S.scanFlip,paper:S.paper,paperLvl:S.paperLvl,paperSeed:S.paperSeed},p.fields);
+  S.tone=p.tone;
+  presetPending=true;
+  const after=()=>{presetPending=false;pan.y=p.dy||0;render()};
+  if(p.photo){const i=new Image();i.onload=()=>{setPhoto(i);after()};i.onerror=()=>{presetPending=false;render()};i.src='assets/images/presets/'+p.photo+'.jpg'}
+  else{const i=new Image();i.onload=()=>{setPhoto(i);after()};i.src=DEFAULT_PHOTO}
+  applyPreset({stops:p.stops,ink:p.ink});
+}
+{const sel=$('presetSel');
+  sel.innerHTML='<option value="">Choose a preset…</option>'+TOOL_PRESETS.map((p,i)=>'<option value="'+i+'">'+p.name.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');
+  sel.addEventListener('change',()=>{if(sel.value!=='')loadPreset(TOOL_PRESETS[+sel.value])});
+  const fromHash=()=>{const h=decodeURIComponent(location.hash.slice(1)).toLowerCase();
+    const m=h&&TOOL_PRESETS.find(p=>presetSlug(p.name)===h);
+    if(m){presetPending=true;setTimeout(()=>{sel.value=String(TOOL_PRESETS.indexOf(m));loadPreset(m)},0)}};
+  fromHash();addEventListener('hashchange',fromHash);}
 
 // ---------- UI ----------
 const fields=['top','present','headline','date','t1','t2','venue'];

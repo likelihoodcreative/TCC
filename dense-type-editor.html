@@ -53,6 +53,11 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
   <h1>Dense Type</h1>
   <div class="sub">1080 × 1350 PNG · every line fills margin to margin</div>
 
+  <fieldset><legend>Presets</legend>
+    <select id="presetSel" aria-label="Preset"></select>
+    <div class="hint">Loads a saved design: text, colours, photo and filter. Edit from there.</div>
+  </fieldset>
+
   <fieldset><legend>Header</legend>
     <label>Line 1</label><input type="text" id="l1">
     <label>Line 2 · address, then The Corner, Clapham (fixed, twice the size)</label><input type="text" id="l2a">
@@ -519,6 +524,30 @@ function toneUI(){const blocked=usesBlue();
 {const st=document.createElement('style');st.textContent='.seg button.blocked{opacity:.45;text-decoration:line-through}';document.head.appendChild(st)}
 {let last=null;const base=render;
   render=function(x){const t=effectiveTone();if(t!==last){last=t;if(typeof srcData!=='undefined'&&srcData)processPhoto()}toneUI();return base(x)}}
+
+// ---------- presets ----------
+// Saved designs for this tool. Choosing one loads its text, colours, photo filter and photo
+// (photos from assets/images/presets/, so they load from the site or the repo folder).
+const TOOL_PRESETS=[{"name": "Saturday Nights", "fields": {"l1": "Saturday 28 Nov, DJ from 9PM", "l3": "Meet me at the Corner", "word": "Dance"}, "stops": ["#F999A3"], "ink": "#070B1D", "tone": "map", "photo": "crowns-group", "dy": 0}, {"name": "Paint Your Mate", "fields": {"l1": "Wednesday 25 Nov", "l3": "Paint Your Mate", "word": "Xmas"}, "stops": ["#EB5E2D", "#F999A3"], "ink": "#0D0D0D", "tone": "bw", "photo": "birthday-sash", "dy": 0}, {"name": "LDN Chapters", "fields": {"l1": "Tuesday 15 Dec, 6PM", "l3": "LDN Chapters", "word": "Read"}, "stops": ["#E9E4DA"], "ink": "#070B1D", "tone": "map", "photo": "bw-stairs", "dy": 0}, {"name": "Bauble Paint & Sip", "fields": {"l1": "Thursday 10 Dec, 6PM", "l3": "Bauble Paint & Sip", "word": "Sip"}, "stops": ["#F999A3", "#E9E4DA"], "ink": "#2F0409", "tone": "color", "photo": "cocktails", "dy": 0}, {"name": "New Year's Eve", "fields": {"l1": "Thursday 31 Dec, from 10PM", "l3": "New Year's Eve", "word": "NYE"}, "stops": ["#EB5E2D"], "ink": "#0D0D0D", "tone": "color", "photo": "crowns-group", "dy": 0}];
+const presetSlug=n=>n.toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+let presetPending=false;
+{const base=loadDefaultPhoto;loadDefaultPhoto=function(){if(!presetPending)base()}} // a preset's photo wins over the default
+function loadPreset(p){
+  S=Object.assign({},DEFAULTS,{scanOn:S.scanOn,scan:S.scan,scanIdx:S.scanIdx,scanFlip:S.scanFlip,paper:S.paper,paperLvl:S.paperLvl,paperSeed:S.paperSeed},p.fields);
+  S.tone=p.tone;
+  presetPending=true;
+  const after=()=>{presetPending=false;pan.y=p.dy||0;render()};
+  if(p.photo){const i=new Image();i.onload=()=>{setPhoto(i);after()};i.onerror=()=>{presetPending=false;render()};i.src='assets/images/presets/'+p.photo+'.jpg'}
+  else{const i=new Image();i.onload=()=>{setPhoto(i);after()};i.src=DEFAULT_PHOTO}
+  applyPreset({stops:p.stops,ink:p.ink});
+}
+{const sel=$('presetSel');
+  sel.innerHTML='<option value="">Choose a preset…</option>'+TOOL_PRESETS.map((p,i)=>'<option value="'+i+'">'+p.name.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</option>').join('');
+  sel.addEventListener('change',()=>{if(sel.value!=='')loadPreset(TOOL_PRESETS[+sel.value])});
+  const fromHash=()=>{const h=decodeURIComponent(location.hash.slice(1)).toLowerCase();
+    const m=h&&TOOL_PRESETS.find(p=>presetSlug(p.name)===h);
+    if(m){presetPending=true;setTimeout(()=>{sel.value=String(TOOL_PRESETS.indexOf(m));loadPreset(m)},0)}};
+  fromHash();addEventListener('hashchange',fromHash);}
 
 // ---------- UI ----------
 const fields=['l1','l2a','l3','word'];
