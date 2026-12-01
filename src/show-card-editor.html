@@ -82,14 +82,15 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
     <input type="file" id="file" accept="image/*" hidden>
     <div class="hint">Click the frame to add a photo. Drag it to move, scroll over it to resize.</div>
     <label>Photo size <span class="v" id="zoomV">100%</span></label><input type="range" id="zoom" min="100" max="300" value="100">
+    <label class="check"><input type="checkbox" id="film"> Film look (Funsaver Ultramax 800)</label>
     <label>Colour</label>
     <div class="seg" id="tone"><button data-v="duo">Duotone</button><button data-v="bw">B&amp;W</button><button data-v="color">Colour</button><button data-v="map">Black / blue map</button></div>
-    <div class="hint" id="toneNote"></div>
     <div class="hint">Duotone: the photo in B&amp;W, multiplied onto the background so its colour shows through.</div>
-    <label>Contrast <span class="v" id="contrastV"></span></label><input type="range" id="contrast" min="-100" max="100" value="0">
-    <label class="check"><input type="checkbox" id="film"> Film look (Funsaver Ultramax 800)</label>
+    <div class="hint" id="toneNote"></div>
     <label>Exposure <span class="v" id="exposureV">0.00</span></label><input type="range" id="exposure" min="-200" max="200" value="0">
+    <label>Contrast <span class="v" id="contrastV"></span></label><input type="range" id="contrast" min="-100" max="100" value="0">
     <label>Grain <span class="v" id="grainV">0</span></label><input type="range" id="grain" min="0" max="20" value="0">
+    <div class="hint" id="grainNote"></div>
     <button class="btn" id="resetPhoto" style="margin-top:10px;width:100%">Reset photo adjustments</button>
   </fieldset>
 
@@ -135,7 +136,7 @@ const FONT='"alternate-gothic-atf", "Arial Narrow", sans-serif';
 const BGS=['#E9E4DA','#EB5E2D','#F999A3','#646FFC'];
 const INKS=['#070B1D','#0D0D0D','#2F0409'];
 const DEFAULTS={paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,top:'The Corner, Clapham & Jubel',present:'Present',headline:'£5 Pints',date:'Every Wed.',dateMode:'pick',dateISO:'2026-12-02',t1:'All',t2:'Night',venue:'The Corner',
-  bg:'#F999A3',bgMode:'1',bg2:'#EB5E2D',bg3:'#E9E4DA',ink:'#2F0409',tone:'duo',contrast:0,scanOn:true,scan:50,scanIdx:null,scanFlip:0,film:false,exposure:0,grain:10};
+  bg:'#F999A3',bgMode:'1',bg2:'#EB5E2D',bg3:'#E9E4DA',ink:'#2F0409',tone:'duo',contrast:0,scanOn:true,scan:50,scanIdx:null,scanFlip:0,film:true,exposure:0,grain:0};
 const KEY='show-card-v7';
 const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
 function loadDefaultPhoto(){const i=new Image();i.onload=()=>setPhoto(i);i.src=DEFAULT_PHOTO}
@@ -268,7 +269,7 @@ function syncUI(){dateUI();paperUI();
   fields.forEach(k=>$(k).value=S[k]);
   document.querySelectorAll('#bgMode button').forEach(b=>b.onclick=()=>{S.bgMode=b.dataset.v;syncUI();render();save()});
 document.querySelectorAll('#tone button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.tone));
-  $('contrast').value=S.contrast;$('contrastV').textContent=(S.contrast>0?'+':'')+S.contrast;scanUI();
+  scanUI();
   $('film').checked=S.film;$('exposure').value=S.exposure;$('grain').value=S.grain;
   $('exposureV').textContent=(S.exposure>0?'+':'')+(S.exposure/100).toFixed(2);$('grainV').textContent=S.grain;
   swatches('bgSw',BGS,'bg');swatches('inkSw',INKS,'ink');swatches('bg2Sw',BGS,'bg2');swatches('bg3Sw',BGS,'bg3');
@@ -283,7 +284,6 @@ fields.forEach(k=>$(k).addEventListener('input',e=>{S[k]=e.target.value;render()
 document.querySelectorAll('#tone button').forEach(b=>b.onclick=()=>{S.tone=b.dataset.v;syncUI();processPhoto();save()});
 $('film').onchange=e=>{S.film=e.target.checked;processPhoto();save()};
 $('exposure').addEventListener('input',e=>{S.exposure=+e.target.value;syncUI();processPhoto();save()});
-$('contrast').addEventListener('input',e=>{S.contrast=+e.target.value;syncUI();processPhoto();save()});
 
 $('grain').addEventListener('input',e=>{S.grain=+e.target.value;syncUI();render();save()});
 function setZoom(z){zoom=Math.max(1,Math.min(3,z));$('zoom').value=Math.round(zoom*100);$('zoomV').textContent=Math.round(zoom*100)+'%';render()}

@@ -41,10 +41,25 @@ showPresets();
 // so it comes back as soon as the blue is gone.
 const BLUE='#646ffc';
 const usesBlue=()=>[S.bg,(S.bgMode==='2'||S.bgMode==='3')&&S.bg2,S.bgMode==='3'&&S.bg3].some(c=>c&&c.toLowerCase()===BLUE);
-function effectiveTone(){const t=S.tone||(S.bw?'bw':'color');return(t==='map'||t==='duo')&&usesBlue()?'bw':t}
+// duotone on a blue GRADIENT is allowed (the other colours show through); on solid blue it falls back to B&W
+const duoBlocked=()=>usesBlue()&&(S.bgMode||'1')==='1';
+function effectiveTone(){const t=S.tone||(S.bw?'bw':'color');return(t==='map'&&usesBlue())||(t==='duo'&&duoBlocked())?'bw':t}
 function toneUI(){const blocked=usesBlue();
-  document.querySelectorAll('#tone button').forEach(b=>{const x=(b.dataset.v==='map'||b.dataset.v==='duo')&&blocked;b.classList.toggle('blocked',x);b.title=x?'Not with a blue background':''});
-  const t=S.tone||'color',n=$('toneNote');if(n)n.textContent=blocked&&(t==='map'||t==='duo')?'Blue background, so the photo is shown in B&W. Your setting comes back when the blue goes.':''}
+  document.querySelectorAll('#tone button').forEach(b=>{const x=(b.dataset.v==='map'&&blocked)||(b.dataset.v==='duo'&&duoBlocked());b.classList.toggle('blocked',x);b.title=x?'Not with a blue background':''});
+  const t=S.tone||'color',n=$('toneNote');if(n)n.textContent=(t==='map'&&blocked)||(t==='duo'&&duoBlocked())?'Blue background, so the photo is shown in B&W. Your setting comes back when the blue goes.':''}
 {const st=document.createElement('style');st.textContent='.seg button.blocked{opacity:.45;text-decoration:line-through}';document.head.appendChild(st)}
 {let last=null;const base=render;
   render=function(x){const t=effectiveTone();if(t!==last){last=t;if(typeof srcData!=='undefined'&&srcData)processPhoto()}toneUI();return base(x)}}
+
+// ---------- contrast (all tones) ----------
+// -100..100. B&W, duotone and the map move their black and white points; colour scales around mid-grey.
+function toneCurveDefault(tone){const c=(S.contrast||0)/100;
+  if(tone==='map')return[0.12+0.12*c,0.8-0.12*c];
+  return c>=0?[0.2*c,1-0.2*c]:[0.1*c,1-0.3*c]}
+function colourContrast(){return 1+0.8*(S.contrast||0)/100}
+function contrastUI(){const c=S.contrast||0;$('contrast').value=c;$('contrastV').textContent=(c>0?'+':'')+c}
+$('contrast').addEventListener('input',e=>{S.contrast=+e.target.value;contrastUI();processPhoto();save()});
+// ---------- grain is off while the scanner texture is on ----------
+function grainUI(){const n=$('grainNote');if(n)n.textContent=S.scanOn&&!S.paper?'Set to 0 while the scanner texture is on.':''}
+$('scanOn').addEventListener('change',()=>{if(S.scanOn){S.grain=0;$('grain').value=0;$('grainV').textContent=0;render();save()}});
+{const base=render;render=function(x){contrastUI();grainUI();return base(x)}}

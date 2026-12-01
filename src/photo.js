@@ -119,12 +119,12 @@ const MAP_LO=[0x23/255,0x25/255,0x23/255],MAP_HI=[0x64/255,0x6F/255,0xFC/255];
 // A page can also supply toneCurve(tone) -> [black point, white point] for the B&W, duo and map curves.
 function buildLUT(film,ev,tone){const bw=tone==='bw'||tone==='duo',map=tone==='map';
   const [LO,HI]=[MAP_LO,MAP_HI];
-  const [BP,WP]=typeof toneCurve==='function'?toneCurve(tone):(bw?[0,1]:[0.12,0.8]);
-  const key=film+':'+ev+':'+tone+':'+LO+':'+HI+':'+BP+':'+WP;if(key===lutKey)return lutCache;
+  const [BP,WP]=typeof toneCurve==='function'?toneCurve(tone):toneCurveDefault(tone),CF=colourContrast();
+  const key=film+':'+ev+':'+tone+':'+LO+':'+HI+':'+BP+':'+WP+':'+CF;if(key===lutKey)return lutCache;
   const N=LUT_N,M=N-1,out=new Float32Array(N*N*N*3);let o=0;
   for(let i=0;i<N;i++)for(let j=0;j<N;j++)for(let k=0;k<N;k++){
     let v=pixel(i/M,j/M,k/M,film,ev);if(bw||map){const y=0.2126*v[0]+0.7152*v[1]+0.0722*v[2];
-      if(bw){const u=Math.min(1,Math.max(0,(y-BP)/(WP-BP)));v=[u,u,u]}else{const u=sm(BP,WP,y);v=[0,1,2].map(c=>LO[c]+(HI[c]-LO[c])*u)}}out[o++]=v[0];out[o++]=v[1];out[o++]=v[2]}
+      if(bw){const u=Math.min(1,Math.max(0,(y-BP)/(WP-BP)));v=[u,u,u]}else{const u=sm(BP,WP,y);v=[0,1,2].map(c=>LO[c]+(HI[c]-LO[c])*u)}}else if(CF!==1)v=v.map(x=>Math.min(1,Math.max(0,0.5+(x-0.5)*CF)));out[o++]=v[0];out[o++]=v[1];out[o++]=v[2]}
   lutKey=key;return lutCache=out;
 }
 

@@ -86,7 +86,9 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
     <div class="hint">Duotone: the photo in B&amp;W, multiplied onto the background so its colour shows through.</div>
     <div class="hint" id="toneNote"></div>
     <label>Exposure <span class="v" id="exposureV">0.00</span></label><input type="range" id="exposure" min="-200" max="200" value="0">
+    <label>Contrast <span class="v" id="contrastV"></span></label><input type="range" id="contrast" min="-100" max="100" value="0">
     <label>Grain <span class="v" id="grainV">0</span></label><input type="range" id="grain" min="0" max="20" value="0">
+    <div class="hint" id="grainNote"></div>
     <label>Frame</label>
     <div class="seg" id="frame"><button data-v="sq">1 × 1</button><button data-v="pt">1080 × 1350</button></div>
     <label>Frame size <span class="v" id="sizeAdjV"></span></label><input type="range" id="sizeAdj" min="-20" max="20" value="0">
@@ -135,8 +137,8 @@ const M=W*0.05; // margin: 5% of frame width (double margin 10%)
 const VENUE='THE CORNER, CLAPHAM';
 const BGS=['#E9E4DA','#EB5E2D','#F999A3','#646FFC'];
 const INKS=['#070B1D','#0D0D0D','#2F0409'];
-const DEFAULTS={scanOn:true,scan:50,scanIdx:null,scanFlip:0,paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,l1:'Book your birthday at TCC',l2a:'44-48 Clapham High St, London SW4 7UR',l3:'BYO Cake',word:'Cake',cols:'auto',
-  sizeAdj:0,bgMode:'1',bg:'#E9E4DA',bg2:'#F999A3',bg3:'#EB5E2D',ink:'#070B1D',frame:'pt',film:true,exposure:0,grain:20,tone:'map'};
+const DEFAULTS={contrast:0,scanOn:true,scan:50,scanIdx:null,scanFlip:0,paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,l1:'Book your birthday at TCC',l2a:'44-48 Clapham High St, London SW4 7UR',l3:'BYO Cake',word:'Cake',cols:'auto',
+  sizeAdj:0,bgMode:'1',bg:'#E9E4DA',bg2:'#F999A3',bg3:'#EB5E2D',ink:'#070B1D',frame:'pt',film:true,exposure:0,grain:0,tone:'map'};
 const KEY='dense-type-v6';
 const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
 function loadDefaultPhoto(){const i=new Image();i.onload=()=>setPhoto(i);i.src=DEFAULT_PHOTO}

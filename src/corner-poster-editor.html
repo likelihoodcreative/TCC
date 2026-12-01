@@ -86,7 +86,9 @@ label .v{float:right;color:#cfcfcf;font-variant-numeric:tabular-nums}
     <div class="hint">Duotone: the photo in B&amp;W, multiplied onto the background so its colour shows through.</div>
     <div class="hint" id="toneNote"></div>
     <label>Exposure <span class="v" id="exposureV">0.00</span></label><input type="range" id="exposure" min="-200" max="200" value="0">
+    <label>Contrast <span class="v" id="contrastV"></span></label><input type="range" id="contrast" min="-100" max="100" value="0">
     <label>Grain <span class="v" id="grainV">0</span></label><input type="range" id="grain" min="0" max="20" value="0">
+    <div class="hint" id="grainNote"></div>
     <button class="btn" id="resetPhoto" style="margin-top:10px;width:100%">Reset photo adjustments</button>
   </fieldset>
 
@@ -115,8 +117,10 @@ label .v{float:right;color:#cfcfcf;font-variant-numeric:tabular-nums}
 
   <fieldset><legend>Border</legend>
     <label class="check"><input type="checkbox" id="border"> Blurred border</label>
-    <label>Border colour <span class="v" id="greyV"></span></label>
-    <input type="range" id="grey" min="0" max="100" value="27" class="greyRange">
+    <label>Border colour</label>
+    <div class="swatches" id="borderSw"></div>
+    <div id="greyW"><label>Grey <span class="v" id="greyV"></span></label>
+    <input type="range" id="grey" min="0" max="100" value="27" class="greyRange"></div>
   </fieldset>
 
   <fieldset id="scanFs"><legend>Scanner</legend>
@@ -157,7 +161,7 @@ const BORDER_SIZE=50,BORDER_SOFT=40;
 const greyHex=g=>{const v=Math.round(255*(1-g/100)).toString(16).padStart(2,'0');return '#'+v+v+v};
 const BGS=['#E9E4DA','#EB5E2D','#F999A3','#646FFC'];
 const INKS=['#070B1D','#0D0D0D','#2F0409'];
-const DEFAULTS={tone:'color',scanOn:true,scan:50,scanIdx:null,scanFlip:0,paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,kicker:"WHAT'S ON",title:'Wednesday',titleScale:100,titleY:0,swash:false,subtitle:'JUBEL',left:'£5\nPINTS',right:'ALL\nNIGHT',footer:'WEDNESDAYS',address:'44-48 Clapham High St,\nLondon SW4 7UR',bg:'#EB5E2D',bgMode:'1',bg2:'#F999A3',bg3:'#E9E4DA',ink:'#0D0D0D',logo:true,border:false,grey:27,film:true,exposure:0,grain:10,bw:false};
+const DEFAULTS={contrast:0,tone:'color',scanOn:true,scan:50,scanIdx:null,scanFlip:0,paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,kicker:"WHAT'S ON",title:'Wednesday',titleScale:100,titleY:0,swash:false,subtitle:'JUBEL',left:'£5\nPINTS',right:'ALL\nNIGHT',footer:'WEDNESDAYS',address:'44-48 Clapham High St,\nLondon SW4 7UR',bg:'#EB5E2D',bgMode:'1',bg2:'#F999A3',bg3:'#E9E4DA',ink:'#0D0D0D',logo:true,border:false,grey:27,film:true,exposure:0,grain:0,bw:false};
 const KEY='corner-poster-v5';
 const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
 function loadDefaultPhoto(){const i=new Image();i.onload=()=>setPhoto(i);i.src=DEFAULT_PHOTO}
@@ -205,7 +209,7 @@ function bgFill(c){ // solid colour or top-to-bottom gradient
 let panelCv=null;
 function drawBackground(){
   if(!S.border){ctx.fillStyle=bgFill(ctx);ctx.fillRect(0,0,W,H);return}
-  ctx.fillStyle=greyHex(S.grey);ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=S.borderCol||greyHex(S.grey);ctx.fillRect(0,0,W,H);
   const i=BORDER_SIZE,r=Math.min(60,i*0.6),blur=BORDER_SOFT*1.2,off=W*4;
   // soft panel: blur a white shape via shadow (works in every browser, unlike ctx.filter),
   // then paint the background colour or gradient into it
@@ -444,10 +448,11 @@ let lutKey='',lutCache=null;
 // black / blue gradient map (shared with the other editors)
 const MAP_LO=[0x23/255,0x25/255,0x23/255],MAP_HI=[0x64/255,0x6F/255,0xFC/255];
 function buildLUT(film,ev,tone){const bw=tone==='bw'||tone==='duo',map=tone==='map';
-  const key=film+':'+ev+':'+tone;if(key===lutKey)return lutCache;
+  const [BP,WP]=toneCurveDefault(tone),CF=colourContrast();
+  const key=film+':'+ev+':'+tone+':'+BP+':'+WP+':'+CF;if(key===lutKey)return lutCache;
   const N=LUT_N,M=N-1,out=new Float32Array(N*N*N*3);let o=0;
   for(let i=0;i<N;i++)for(let j=0;j<N;j++)for(let k=0;k<N;k++){
-    let v=pixel(i/M,j/M,k/M,film,ev);if(bw||map){const y=0.2126*v[0]+0.7152*v[1]+0.0722*v[2];if(bw)v=[y,y,y];else{const u=sm(0.12,0.8,y);v=[0,1,2].map(c=>MAP_LO[c]+(MAP_HI[c]-MAP_LO[c])*u)}}out[o++]=v[0];out[o++]=v[1];out[o++]=v[2]}
+    let v=pixel(i/M,j/M,k/M,film,ev);if(bw||map){const y=0.2126*v[0]+0.7152*v[1]+0.0722*v[2];if(bw){const u=Math.min(1,Math.max(0,(y-BP)/(WP-BP)));v=[u,u,u]}else{const u=sm(BP,WP,y);v=[0,1,2].map(c=>MAP_LO[c]+(MAP_HI[c]-MAP_LO[c])*u)}}else if(CF!==1)v=v.map(x=>Math.min(1,Math.max(0,0.5+(x-0.5)*CF)));out[o++]=v[0];out[o++]=v[1];out[o++]=v[2]}
   lutKey=key;return lutCache=out;
 }
 
@@ -466,7 +471,14 @@ __PRESETJS_CORNER__
 // ---------- UI ----------
 const fields=['kicker','title','subtitle','left','right','footer','address'];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function borderUI(){$('border').checked=S.border;$('grey').value=S.grey;$('greyV').textContent=S.grey+'%'}
+function borderUI(){$('border').checked=S.border;$('grey').value=S.grey;$('greyV').textContent=S.grey+'%';
+  // brand colours, or grey from the slider
+  const el=$('borderSw');el.innerHTML='';
+  [null,...PAL_BG,...PAL_INK].forEach(c=>{const b=document.createElement('button');b.type='button';
+    b.className='sw'+((S.borderCol||null)===c?' on':'');b.title=c||'Grey (slider)';
+    b.style.background=c||'linear-gradient(90deg,#fff,#000)';
+    b.onclick=()=>{S.borderCol=c;borderUI();render();save()};el.appendChild(b)});
+  $('greyW').style.display=S.borderCol?'none':''}
 function photoUI(){$('film').checked=S.film;document.querySelectorAll('#tone button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.tone||'color')));$('exposure').value=S.exposure;$('grain').value=S.grain;
   $('exposureV').textContent=(S.exposure>0?'+':'')+(S.exposure/100).toFixed(2);$('grainV').textContent=S.grain}
 function syncUI(){paperUI();scanUI();
