@@ -68,7 +68,7 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
     <label>After the date</label><input type="text" id="venue">
     <label>Corner block</label><input type="text" id="corner">
     <label>Footer band</label><input type="text" id="footer">
-    <div class="hint">Headline, line, date row and footer each run margin to margin. The small photo is a close crop of the main one.</div>
+    <div class="hint">Headline, line, date row and footer each run margin to margin. The small photo is the main one at 2× zoom with a halftone screen: drag it to choose the crop.</div>
   </fieldset>
 
   <fieldset><legend>Photo</legend>
@@ -140,7 +140,7 @@ function loadDefaultPhoto(){const i=new Image();i.onload=()=>setPhoto(i);i.src=D
 let S=Object.assign({},DEFAULTS);
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s)}catch(e){}
 for(const k in DEFAULTS)if(S[k]==null)S[k]=DEFAULTS[k];
-let img=null,pan={x:0,y:0},zoom=1;
+let img=null,pan={x:0,y:0},zoom=1,cropPan={x:0,y:0}; // cropPan: offset of the close crop from the main view's centre, in photo pixels
 const cv=document.getElementById('stage'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 const up=s=>(s||'').toUpperCase().trim();
@@ -220,6 +220,42 @@ function layout(){
   return{L,pos,box,crop};
 }
 
+// ---------- close crop: 2x the main photo's scale, its own pan, light halftone screen ----------
+function drawCrop(C,B,forExport){
+  ctx.save();ctx.beginPath();ctx.rect(C.x,C.y,C.w,C.h);ctx.clip();
+  const duo=img&&proc&&effectiveTone()==='duo';
+  if(!duo){ctx.fillStyle=S.ink;ctx.fillRect(C.x,C.y,C.w,C.h)}
+  if(img&&proc){
+    const main=Math.max(B.w/proc.width,B.h/proc.height)*zoom,s=main*2;
+    // centre of the main view in photo pixels, then the crop's own offset
+    const cx0=proc.width/2-pan.x/main,cy0=proc.height/2-pan.y/main;
+    const hw=C.w/2/s,hh=C.h/2/s;
+    cropPan.x=Math.max(hw-cx0,Math.min(proc.width-hw-cx0,cropPan.x));
+    cropPan.y=Math.max(hh-cy0,Math.min(proc.height-hh-cy0,cropPan.y));
+    const cx=cx0+cropPan.x,cy=cy0+cropPan.y;
+    if(duo)ctx.globalCompositeOperation='multiply';
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(proc,C.x+C.w/2-cx*s,C.y+C.h/2-cy*s,proc.width*s,proc.height*s);
+    ctx.globalCompositeOperation='source-over';
+    halftone(C);
+  }
+  ctx.restore();
+}
+// monotone halftone: soften the enlarged photo with a wash of the background, then a 45° dot screen in the ink
+function halftone(C){
+  const x0=Math.round(C.x),y0=Math.round(C.y),w=Math.round(C.w),h=Math.round(C.h);
+  let d;try{d=ctx.getImageData(x0,y0,w,h).data}catch(e){return}
+  const lum=(x,y)=>{x=Math.max(0,Math.min(w-1,x|0));y=Math.max(0,Math.min(h-1,y|0));const i=(y*w+x)*4;return(0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2])/255};
+  ctx.globalAlpha=0.42;ctx.fillStyle=S.bg;ctx.fillRect(x0,y0,w,h);ctx.globalAlpha=1;
+  const cell=5.5,a=Math.PI/4,ca=Math.cos(a),sa=Math.sin(a),R=Math.hypot(w,h);
+  ctx.fillStyle=S.ink;ctx.globalAlpha=0.55;ctx.beginPath();
+  for(let u=-R;u<R;u+=cell)for(let v=-R;v<R;v+=cell){
+    const px=w/2+u*ca-v*sa,py=h/2+u*sa+v*ca;if(px<-cell||py<-cell||px>w+cell||py>h+cell)continue;
+    const r=cell*0.62*Math.sqrt(1-lum(px,py));if(r<0.35)continue;
+    ctx.moveTo(x0+px+r,y0+py);ctx.arc(x0+px,y0+py,r,0,Math.PI*2)}
+  ctx.fill();ctx.globalAlpha=1;
+}
+
 // ---------- render ----------
 function render(forExport){
   const {L,pos,box:B,crop}=layout();
@@ -238,7 +274,7 @@ function render(forExport){
       letters.forEach((c,i)=>ctx.fillText(c,HM+L.colW/2,top+lh*i+lh/2+cs/2));
     }
   }
-  drawPhoto(crop,forExport,2.6,0.5,0.32);
+  drawCrop(crop,B,forExport);
   // icons: alternating pint / cocktail, evenly spread
   {const I=L.icons,n=6,h=Math.min(I.h*0.7,70);const kinds=['pint','cocktail'];
     const ws=Array.from({length:n},(_,i)=>iconW(kinds[i%2],h)),gap=(I.w-ws.reduce((a,b)=>a+b,0))/(n-1);
@@ -253,6 +289,7 @@ function render(forExport){
 }
 
 __PHOTOJS__
+{const base=setPhoto;setPhoto=function(i){cropPan={x:0,y:0};base(i)}} // new photo: crop starts centred
 // ---------- paper ----------
 __PAPERJS__
 S.paperAmt=30;S.paperWarp=10; // fixed while the sliders are hidden (overrides older saved values)
@@ -311,13 +348,18 @@ $('clearImg').onclick=()=>{img=null;src=srcData=proc=null;render()};
 cv.addEventListener('dragover',e=>e.preventDefault());
 cv.addEventListener('drop',e=>{e.preventDefault();loadFile(e.dataTransfer.files[0])});
 function toCanvas(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}}
-const inBox=p=>{const B=layout().box;return p.x>=B.x&&p.x<=B.x+B.w&&p.y>=B.y&&p.y<=B.y+B.h};
+const hit=(p,B)=>p.x>=B.x&&p.x<=B.x+B.w&&p.y>=B.y&&p.y<=B.y+B.h;
+const inBox=p=>hit(p,layout().box);
+const which=p=>{const l=layout();return hit(p,l.box)?'main':hit(p,l.crop)?'crop':null};
 let drag=null;
-cv.addEventListener('pointerdown',e=>{const p=toCanvas(e);if(!inBox(p))return;if(!img){$('file').click();return}
-  drag={sx:p.x,sy:p.y,px:pan.x,py:pan.y};cv.setPointerCapture(e.pointerId);cv.classList.add('grabbing')});
+cv.addEventListener('pointerdown',e=>{const p=toCanvas(e),w=which(p);if(!w)return;if(!img){$('file').click();return}
+  const l=layout(),main=Math.max(l.box.w/proc.width,l.box.h/proc.height)*zoom;
+  drag={w,sx:p.x,sy:p.y,px:pan.x,py:pan.y,cx:cropPan.x,cy:cropPan.y,s:main*2};cv.setPointerCapture(e.pointerId);cv.classList.add('grabbing')});
 cv.addEventListener('pointermove',e=>{const p=toCanvas(e);
-  if(!drag){cv.style.cursor=inBox(p)?(img?'grab':'pointer'):'default';return}
-  pan.x=drag.px+(p.x-drag.sx);pan.y=drag.py+(p.y-drag.sy);render()});
+  if(!drag){cv.style.cursor=which(p)?(img?'grab':'pointer'):'default';return}
+  if(drag.w==='main'){pan.x=drag.px+(p.x-drag.sx);pan.y=drag.py+(p.y-drag.sy)}
+  else{cropPan.x=drag.cx-(p.x-drag.sx)/drag.s;cropPan.y=drag.cy-(p.y-drag.sy)/drag.s}
+  render()});
 cv.addEventListener('pointerup',()=>{drag=null;cv.classList.remove('grabbing')});
 cv.addEventListener('wheel',e=>{if(!img||!inBox(toCanvas(e)))return;e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*0.0015))},{passive:false});
 $('download').onclick=()=>{render(true);cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);
