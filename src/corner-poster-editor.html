@@ -76,7 +76,8 @@ label .v{float:right;color:#cfcfcf;font-variant-numeric:tabular-nums}
     <div class="hint">Click the black box to add a photo. Drag it to move, scroll over it to resize.</div>
     <label>Size <span class="v" id="zoomV">100%</span></label><input type="range" id="zoom" min="50" max="300" value="100">
     <label class="check"><input type="checkbox" id="film"> Film look (Funsaver Ultramax 800)</label>
-    <label class="check"><input type="checkbox" id="bw"> Black &amp; white</label>
+    <label>Colour</label>
+    <div class="seg" id="tone"><button data-v="color">Colour</button><button data-v="bw">B&amp;W</button><button data-v="map">Black / blue map</button></div>
     <label>Exposure <span class="v" id="exposureV">0.00</span></label><input type="range" id="exposure" min="-200" max="200" value="0">
     <label>Grain <span class="v" id="grainV">0</span></label><input type="range" id="grain" min="0" max="20" value="0">
     <button class="btn" id="resetPhoto" style="margin-top:10px;width:100%">Reset photo adjustments</button>
@@ -92,6 +93,9 @@ label .v{float:right;color:#cfcfcf;font-variant-numeric:tabular-nums}
   </fieldset>
 
   <fieldset><legend>Colour</legend>
+    <button class="btn" id="randCol" type="button" style="width:100%">Colour presets: shuffle</button>
+    <div class="presets" id="presets"></div>
+    <div class="hint">Every preset passes 4.5:1 contrast between ink and background. Hover a preset to see its ratio.</div>
     <label>Background</label>
     <div class="seg" id="bgMode"><button data-v="1">Solid</button><button data-v="2">2 colours</button><button data-v="3">3 colours</button></div>
     <label id="bgL1">Colour</label><div class="swatches" id="bgSw"></div>
@@ -144,10 +148,10 @@ const SCRIPT='"Calgary Script", cursive';
 const SWASH='"Calgary Script Swash", cursive';
 const BORDER_SIZE=50,BORDER_SOFT=40;
 const greyHex=g=>{const v=Math.round(255*(1-g/100)).toString(16).padStart(2,'0');return '#'+v+v+v};
-const BGS=['#DE312D','#EB5E2D','#F2C230','#2E7D5B','#1F4FA3','#D93A6A','#111111','#F3EDE2'];
-const INKS=['#0D0D0D','#000000','#FFFFFF','#F3EDE2','#EB5E2D'];
-const DEFAULTS={scanOn:false,scan:50,scanIdx:null,scanFlip:0,paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,kicker:"WHAT'S ON",title:'Wednesday',titleScale:100,swash:false,subtitle:'JUBEL',left:'£5\nPINTS',right:'ALL\nNIGHT',footer:'WEDNESDAYS',address:'44-48 Clapham High St,\nLondon SW4 7UR',bg:'#DE312D',bgMode:'1',bg2:'#EB5E2D',bg3:'#F2C230',ink:'#0D0D0D',logo:true,border:false,grey:27,film:true,exposure:0,grain:10,bw:false};
-const KEY='corner-poster-v4';
+const BGS=['#E9E4DA','#EB5E2D','#F999A3','#646FFC'];
+const INKS=['#070B1D','#0D0D0D','#2F0409'];
+const DEFAULTS={tone:'color',scanOn:true,scan:50,scanIdx:null,scanFlip:0,paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,kicker:"WHAT'S ON",title:'Wednesday',titleScale:100,swash:false,subtitle:'JUBEL',left:'£5\nPINTS',right:'ALL\nNIGHT',footer:'WEDNESDAYS',address:'44-48 Clapham High St,\nLondon SW4 7UR',bg:'#EB5E2D',bgMode:'1',bg2:'#F999A3',bg3:'#E9E4DA',ink:'#0D0D0D',logo:true,border:false,grey:27,film:true,exposure:0,grain:10,bw:false};
+const KEY='corner-poster-v5';
 const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
 function loadDefaultPhoto(){const i=new Image();i.onload=()=>setPhoto(i);i.src=DEFAULT_PHOTO}
 let S=Object.assign({},DEFAULTS);
@@ -340,7 +344,7 @@ function setPhoto(i){
 function processPhoto(now){
   if(!srcData)return;
   if(!now){if(procQueued)return;procQueued=true;requestAnimationFrame(()=>{procQueued=false;processPhoto(true)});return}
-  const lut=buildLUT(S.film,S.exposure/100+(S.film?0.5:0),S.bw);
+  const lut=buildLUT(S.film,S.exposure/100+(S.film?0.5:0),S.tone||(S.bw?'bw':'color'));
   const N=LUT_N,M=N-1,o=new ImageData(srcData.width,srcData.height),a=srcData.data,b=o.data;
   for(let i=0;i<a.length;i+=4){
     const r=a[i]/255*M,g=a[i+1]/255*M,bl=a[i+2]/255*M;
@@ -427,11 +431,13 @@ function pixel(r,g,b,film,ev){
   return hsl2rgb(h,s,ll);
 }
 let lutKey='',lutCache=null;
-function buildLUT(film,ev,bw){
-  const key=film+':'+ev+':'+bw;if(key===lutKey)return lutCache;
+// black / blue gradient map (shared with the other editors)
+const MAP_LO=[0x23/255,0x25/255,0x23/255],MAP_HI=[0x64/255,0x6F/255,0xFC/255];
+function buildLUT(film,ev,tone){const bw=tone==='bw',map=tone==='map';
+  const key=film+':'+ev+':'+tone;if(key===lutKey)return lutCache;
   const N=LUT_N,M=N-1,out=new Float32Array(N*N*N*3);let o=0;
   for(let i=0;i<N;i++)for(let j=0;j<N;j++)for(let k=0;k<N;k++){
-    let v=pixel(i/M,j/M,k/M,film,ev);if(bw){const y=0.2126*v[0]+0.7152*v[1]+0.0722*v[2];v=[y,y,y]}out[o++]=v[0];out[o++]=v[1];out[o++]=v[2]}
+    let v=pixel(i/M,j/M,k/M,film,ev);if(bw||map){const y=0.2126*v[0]+0.7152*v[1]+0.0722*v[2];if(bw)v=[y,y,y];else{const u=sm(0.12,0.8,y);v=[0,1,2].map(c=>MAP_LO[c]+(MAP_HI[c]-MAP_LO[c])*u)}}out[o++]=v[0];out[o++]=v[1];out[o++]=v[2]}
   lutKey=key;return lutCache=out;
 }
 
@@ -445,11 +451,12 @@ $('paperWarp').addEventListener('input',e=>{S.paperWarp=+e.target.value;paperUI(
 $('paperLvl').addEventListener('input',e=>{S.paperLvl=+e.target.value;paperUI();render();save()});
 $('paperNew').addEventListener('click',()=>{S.paperSeed=Paper.newSeed();render();save()});
 __SCANJS__
+__COLOURJS__
 // ---------- UI ----------
 const fields=['kicker','title','subtitle','left','right','footer','address'];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function borderUI(){$('border').checked=S.border;$('grey').value=S.grey;$('greyV').textContent=S.grey+'%'}
-function photoUI(){$('film').checked=S.film;$('bw').checked=S.bw;$('exposure').value=S.exposure;$('grain').value=S.grain;
+function photoUI(){$('film').checked=S.film;document.querySelectorAll('#tone button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.tone||'color')));$('exposure').value=S.exposure;$('grain').value=S.grain;
   $('exposureV').textContent=(S.exposure>0?'+':'')+(S.exposure/100).toFixed(2);$('grainV').textContent=S.grain}
 function syncUI(){paperUI();scanUI();
   fields.forEach(k=>$(k).value=S[k]);
@@ -469,11 +476,11 @@ function setZoom(z){zoom=Math.max(0.5,Math.min(3,z));$('zoom').value=Math.round(
 $('zoom').addEventListener('input',e=>setZoom(e.target.value/100));
 $('border').addEventListener('change',e=>{S.border=e.target.checked;render();save()});
 $('grey').addEventListener('input',e=>{S.grey=+e.target.value;borderUI();render();save()});
-$('bw').addEventListener('change',e=>{S.bw=e.target.checked;processPhoto();save()});
+document.querySelectorAll('#tone button').forEach(b=>b.onclick=()=>{S.tone=b.dataset.v;photoUI();processPhoto();save()});
 $('film').addEventListener('change',e=>{S.film=e.target.checked;processPhoto();save()});
 $('exposure').addEventListener('input',e=>{S.exposure=+e.target.value;photoUI();processPhoto();save()});
 $('grain').addEventListener('input',e=>{S.grain=+e.target.value;photoUI();render();save()});
-$('resetPhoto').onclick=()=>{S.film=DEFAULTS.film;S.bw=false;S.exposure=0;S.grain=DEFAULTS.grain;photoUI();pan={x:0,y:0};setZoom(1);processPhoto();save()};
+$('resetPhoto').onclick=()=>{S.film=DEFAULTS.film;S.tone='color';S.exposure=0;S.grain=DEFAULTS.grain;photoUI();pan={x:0,y:0};setZoom(1);processPhoto();save()};
 
 function swatches(id,list,key){
   const el=$(id);el.innerHTML='';

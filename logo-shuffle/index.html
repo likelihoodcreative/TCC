@@ -16,7 +16,7 @@
    PICTURE: the lockup itself, filling the field
    COLOUR and TYPE: flat field colour edge to edge, Anton for the button
    LAYOUT: logo centred large, controls in one row under it */
-:root{color-scheme:light dark;--field:#d23a2f;--ink:#111}
+:root{color-scheme:light dark;--field:#eb5e2d;--ink:#111}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%}
@@ -46,6 +46,7 @@ button:focus-visible{outline:3px solid #111;outline-offset:3px}
 .paper[hidden]{display:none}
 .scan{position:fixed;inset:0;pointer-events:none;z-index:5;background:center/cover no-repeat;mix-blend-mode:screen}.scan[hidden]{display:none}
 .ghost:disabled{opacity:.35;cursor:default}
+.presets{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.preset{width:44px;height:44px;border-radius:50%;border:2px solid rgba(0,0,0,.35);padding:0}.preset:hover{border-color:#111}
 .bgrow{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:center}.bgrow .sw[hidden]{display:none}
 .sw{display:flex;gap:8px}
 .sw button{width:32px;height:32px;border-radius:50%;border:2px solid rgba(0,0,0,.35);padding:0}
@@ -99,6 +100,10 @@ button:focus-visible{outline:3px solid #111;outline-offset:3px}
     <div class="sw" id="sw2" role="group" aria-label="Gradient second colour" hidden></div>
     <div class="sw" id="sw3" role="group" aria-label="Gradient third colour" hidden></div>
   </div>
+  <div class="bgrow">
+    <button class="ghost" id="randCol" type="button">Colour presets: shuffle</button>
+    <div class="presets" id="presets" role="group" aria-label="Colour presets"></div>
+  </div>
   <div class="pctl" id="paperCtl" hidden><!-- sliders hidden for now -->
     <label>Strength <input type="range" id="paperAmt" min="5" max="100" value="30"> <output id="paperAmtV">30%</output></label>
     <label>Displacement <input type="range" id="paperWarp" min="0" max="100" value="10"> <output id="paperWarpV">10%</output></label>
@@ -113,14 +118,14 @@ button:focus-visible{outline:3px solid #111;outline-offset:3px}
   const altIn = document.getElementById('altIn');
   const count = document.getElementById('count');
   const msg = document.getElementById('msg');
-  const colours = ['#d23a2f', '#ffffff', '#f2c230', '#3b6fd8', '#f19ac0', '#3aa66a'];
+  const colours = ['#e9e4da', '#eb5e2d', '#f999a3', '#646ffc']; // TCC palette backgrounds
   const styles = { script: { file: 'clapham.json', key: 'v' }, line: { file: 'clapham-line.json', key: 'l' } };
   const cache = {};
   const seg = document.querySelector('.seg');
   let data = null, cur = -1, style = 'script';
 
   // Background: solid, or a 2- or 3-colour top-to-bottom gradient, one swatch row per colour
-  const field = ['#d23a2f', '#f2c230', '#f19ac0'];
+  const field = ['#eb5e2d', '#f999a3', '#e9e4da'];
   let bgMode = 1;
   const paintBg = () => {
     const c = field.slice(0, bgMode);
@@ -137,6 +142,35 @@ button:focus-visible{outline:3px solid #111;outline-offset:3px}
       paintBg();
     });
   });
+  const syncBg = () => {
+    [1, 2, 3].forEach(k => document.getElementById('sw' + k).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === field[k - 1])));
+    document.querySelectorAll('#bgMode button').forEach(x => x.setAttribute('aria-pressed', +x.dataset.m === bgMode));
+    document.getElementById('sw2').hidden = bgMode < 2; document.getElementById('sw3').hidden = bgMode < 3;
+    document.body.style.setProperty('--field', field[0]); paintBg();
+  };
+  // Colour presets: solid and gradient backgrounds where the logo's #111 keeps at least 4.5:1 contrast everywhere
+  const lum = h => { const [r, g, b] = [1, 3, 5].map(i => { let v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+  const worst = st => { let m = 99; if (st.length === 1) return ratio('#111111', st[0]); for (let s = 0; s < st.length - 1; s++) for (let t = 0; t <= 1; t += .1) m = Math.min(m, ratio('#111111', mix(st[s], st[s + 1], t))); return m; };
+  const presets = [];
+  colours.forEach(a => { presets.push([a]); colours.forEach(b => { if (a !== b) { presets.push([a, b]); colours.forEach(c => { if (c !== a && c !== b) presets.push([a, b, c]); }); } }); });
+  const valid = presets.filter(st => worst(st) >= 4.5);
+  const showPresets = () => {
+    const pick = (l, n) => { l = l.slice(); const o = []; while (l.length && o.length < n) o.push(l.splice(Math.floor(Math.random() * l.length), 1)[0]); return o; };
+    const by = k => valid.filter(st => st.length === k);
+    const el = document.getElementById('presets');
+    el.innerHTML = '';
+    pick([...pick(by(1), 2), ...pick(by(2), 2), ...pick(by(3), 2)], 6).forEach(st => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'preset';
+      b.style.background = st.length === 1 ? st[0] : `linear-gradient(${st.join(',')})`;
+      b.title = `${st.length === 1 ? 'Solid' : st.length + '-colour gradient'} · contrast ${worst(st).toFixed(1)}:1`;
+      b.onclick = () => { bgMode = st.length; st.forEach((c, i) => field[i] = c); syncBg(); };
+      el.appendChild(b);
+    });
+  };
+  document.getElementById('randCol').addEventListener('click', showPresets);
+  showPresets();
   document.getElementById('bgMode').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     bgMode = +b.dataset.m;
@@ -229,6 +263,7 @@ button:focus-visible{outline:3px solid #111;outline-offset:3px}
   });
   scanNew.addEventListener('click', rollScan);
   paperBtn.addEventListener('click', () => { scanBtn.disabled = !paperLayer.hidden; });
+  scanBtn.click(); // scanner texture on by default, on a random scan
   // Strength = texture opacity; Displacement = filter scale (warp / 20). Sliders hidden for now.
   const paperCtl = document.getElementById('paperCtl'), dmap = document.querySelector('feDisplacementMap');
   const amt = document.getElementById('paperAmt'), warp = document.getElementById('paperWarp');

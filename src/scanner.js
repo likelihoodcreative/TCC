@@ -23,6 +23,7 @@ function scanUI(){
   $('scanNo').textContent=S.scanOn?'Scan '+((S.scanIdx||0)+1)+' of '+SCANS.length:'';
   $('scanFs').disabled=S.paper;$('paperFs').disabled=S.scanOn;
 }
+if(S.scanOn&&S.scanIdx==null)newScan(); // first visit: scanner is on by default, start on a random scan
 $('scanOn').addEventListener('change',e=>{S.scanOn=e.target.checked;if(S.scanOn){S.paper=false;if(S.scanIdx==null)newScan()}if(typeof paperUI==='function')paperUI();scanUI();render();save()});
 $('scan').addEventListener('input',e=>{S.scan=+e.target.value;scanUI();render();save()});
 $('scanNew').addEventListener('click',()=>{newScan();scanUI();render();save()});

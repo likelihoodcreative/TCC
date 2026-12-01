@@ -75,7 +75,7 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
     <div class="hint">Click the frame to add a photo. Drag it to move, scroll over it to resize.</div>
     <label>Photo size <span class="v" id="zoomV">100%</span></label><input type="range" id="zoom" min="100" max="300" value="100">
     <label>Colour</label>
-    <div class="seg" id="tone"><button data-v="duo">Duotone</button><button data-v="bw">B&amp;W</button><button data-v="color">Colour</button></div>
+    <div class="seg" id="tone"><button data-v="duo">Duotone</button><button data-v="bw">B&amp;W</button><button data-v="color">Colour</button><button data-v="map">Black / blue map</button></div>
     <div class="hint">Duotone prints the photo in the ink colour: ink in the shadows, background colour in the highlights.</div>
     <label>Contrast <span class="v" id="contrastV"></span></label><input type="range" id="contrast" min="-100" max="100" value="0">
     <label class="check"><input type="checkbox" id="film"> Film look (Funsaver Ultramax 800)</label>
@@ -85,6 +85,9 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
   </fieldset>
 
   <fieldset><legend>Colour</legend>
+    <button class="btn" id="randCol" type="button" style="width:100%">Colour presets: shuffle</button>
+    <div class="presets" id="presets"></div>
+    <div class="hint">Every preset passes 4.5:1 contrast between ink and background. Hover a preset to see its ratio.</div>
     <label>Background</label>
     <div class="seg" id="bgMode"><button data-v="1">Solid</button><button data-v="2">2 colours</button><button data-v="3">3 colours</button></div>
     <label id="bgL1">Colour</label><div class="swatches" id="bgSw"></div>
@@ -120,11 +123,11 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
 {
 const W=1080,H=1350,M=W*0.05,CW=W-2*M;
 const FONT='"alternate-gothic-atf", "Arial Narrow", sans-serif';
-const BGS=['#DE312D','#F999A3','#EB5E2D','#F2C230','#E9E4DA','#9FC3E7','#111111'];
-const INKS=['#380208','#0D0D0D','#000000','#1F2A5C','#FFFFFF'];
+const BGS=['#E9E4DA','#EB5E2D','#F999A3','#646FFC'];
+const INKS=['#070B1D','#0D0D0D','#2F0409'];
 const DEFAULTS={paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,top:'The Corner, Clapham & Jubel',present:'Present',headline:'£5 Pints',date:'Every Wed.',t1:'All',t2:'Night',venue:'The Corner',
-  bg:'#DE312D',bgMode:'1',bg2:'#EB5E2D',bg3:'#F2C230',ink:'#380208',tone:'duo',contrast:0,scanOn:false,scan:50,scanIdx:null,scanFlip:0,film:false,exposure:0,grain:10};
-const KEY='show-card-v6';
+  bg:'#F999A3',bgMode:'1',bg2:'#EB5E2D',bg3:'#E9E4DA',ink:'#2F0409',tone:'duo',contrast:0,scanOn:true,scan:50,scanIdx:null,scanFlip:0,film:false,exposure:0,grain:10};
+const KEY='show-card-v7';
 const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
 function loadDefaultPhoto(){const i=new Image();i.onload=()=>setPhoto(i);i.src=DEFAULT_PHOTO}
 let S=Object.assign({},DEFAULTS);
@@ -230,6 +233,7 @@ $('paperWarp').addEventListener('input',e=>{S.paperWarp=+e.target.value;paperUI(
 $('paperLvl').addEventListener('input',e=>{S.paperLvl=+e.target.value;paperUI();render();save()});
 $('paperNew').addEventListener('click',()=>{S.paperSeed=Paper.newSeed();render();save()});
 __SCANJS__
+__COLOURJS__
 // ---------- UI ----------
 const fields=['top','present','headline','date','t1','t2','venue'];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
