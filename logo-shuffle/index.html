@@ -210,12 +210,17 @@ button:focus-visible{outline:3px solid #111;outline-offset:3px}
   // Scanner and paper are exclusive: turning one on disables the other.
   const scanBtn = document.getElementById('scanBtn'), scanNew = document.getElementById('scanNew');
   const scanLayer = document.getElementById('scanLayer');
+  // Landscape windows use scans laid on their side (scan-N-landscape.jpg) so they stretch less;
+  // portrait windows (phones) use the upright scans.
   let scanIdx = -1;
+  const wide = matchMedia('(min-aspect-ratio: 1/1)');
+  const setScanImage = () => { if (scanIdx > 0) scanLayer.style.backgroundImage = `url(../assets/images/scans/scan-${scanIdx}${wide.matches ? '-landscape' : ''}.jpg)`; };
   const rollScan = () => {
     let i; do { i = 1 + Math.floor(Math.random() * 5); } while (i === scanIdx); scanIdx = i;
-    scanLayer.style.backgroundImage = `url(../assets/images/scans/scan-${i}.jpg)`;
+    setScanImage();
     scanLayer.style.transform = `scale(${Math.random() < .5 ? -1 : 1},${Math.random() < .5 ? -1 : 1})`;
   };
+  wide.addEventListener('change', setScanImage);
   scanBtn.addEventListener('click', () => {
     const on = scanLayer.hidden;
     if (on && scanIdx < 0) rollScan();
