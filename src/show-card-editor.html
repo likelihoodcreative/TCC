@@ -18,6 +18,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1
 aside{text-transform:uppercase;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:20px 18px 40px}
 h1{font-family:"alternate-gothic-atf","Arial Narrow",sans-serif;font-weight:700;font-size:26px;letter-spacing:.01em;margin:0 0 2px;text-transform:uppercase}
 .sub{color:var(--mute);font-size:12px;margin-bottom:18px}
+fieldset:disabled{opacity:.35}
 fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:14px 0 6px}
 legend{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);padding:0 6px 0 0}
 label{display:block;font-size:12px;color:var(--mute);margin:8px 0 4px}
@@ -88,12 +89,13 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
     <label>Ink</label><div class="swatches" id="inkSw"></div>
   </fieldset>
 
-  <fieldset><legend>Scanner</legend>
-    <label>Scanned <span class="v" id="scanV"></span></label><input type="range" id="scan" min="0" max="100" value="0">
-    <div class="hint">Lays a flatbed-scanner texture (lifted blacks, banding, streaks) over the whole poster.</div>
+  <fieldset id="scanFs"><legend>Scanner</legend>
+    <label class="check"><input type="checkbox" id="scanOn"> Scanner texture</label>
+    <label>Strength <span class="v" id="scanV"></span></label><input type="range" id="scan" min="5" max="100" value="50">
+    <div class="hint">Photocopy scan over the whole poster: lifted blacks, banding, streaks and scratches. Use scanner or paper, not both.</div>
   </fieldset>
 
-  <fieldset><legend>Paper</legend>
+  <fieldset id="paperFs"><legend>Paper</legend>
     <label class="check"><input type="checkbox" id="paper"> Paper texture</label>
     <div hidden><!-- sliders hidden for now; values fixed below -->
     <label>Strength <span class="v" id="paperAmtV"></span></label><input type="range" id="paperAmt" min="5" max="100" value="30">
@@ -115,8 +117,8 @@ const FONT='"alternate-gothic-atf", "Arial Narrow", sans-serif';
 const BGS=['#F999A3','#DE312D','#EB5E2D','#F2C230','#E9E4DA','#9FC3E7','#111111'];
 const INKS=['#380208','#0D0D0D','#000000','#1F2A5C','#FFFFFF'];
 const DEFAULTS={paper:false,paperAmt:30,paperWarp:10,paperSeed:0,top:'The Corner, Clapham & Jubel',present:'Present',headline:'£5 Pints',date:'Every Wed.',t1:'All',t2:'Night',venue:'The Corner',
-  bg:'#F999A3',ink:'#380208',tone:'duo',contrast:0,scan:0,film:false,exposure:0,grain:10};
-const KEY='show-card-v4';
+  bg:'#F999A3',ink:'#380208',tone:'duo',contrast:0,scanOn:false,scan:50,film:false,exposure:0,grain:10};
+const KEY='show-card-v5';
 // scanner texture: a dark scan of a blank page, screened over the whole poster
 const SCAN=new Image();SCAN.src='data:image/jpeg;base64,__SCAN__';SCAN.onload=()=>render();
 const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
@@ -206,7 +208,7 @@ function render(forExport){
   ctx.restore();
   if(S.paper){Paper.displace(ctx,W,H,S.paperSeed,S.paperWarp/25,()=>render());Paper.apply(ctx,W,H,S.paperSeed,S.paperAmt/100,()=>render())}
   // 0-50 fades the texture in; 50-100 adds a second pass for a heavier scan
-  if(S.scan>0&&SCAN.complete&&SCAN.naturalWidth){ctx.save();ctx.globalCompositeOperation='screen';
+  if(S.scanOn&&!S.paper&&S.scan>0&&SCAN.complete&&SCAN.naturalWidth){ctx.save();ctx.globalCompositeOperation='screen';
     ctx.globalAlpha=Math.min(1,S.scan/50);ctx.drawImage(SCAN,0,0,W,H);
     if(S.scan>50){ctx.globalAlpha=(S.scan-50)/50;ctx.drawImage(SCAN,0,0,W,H)}
     ctx.restore()}
@@ -217,7 +219,7 @@ __PHOTOJS__
 __PAPERJS__
 S.paperAmt=30;S.paperWarp=10; // fixed while the sliders are hidden (overrides older saved values)
 function paperUI(){$('paper').checked=S.paper;$('paperAmt').value=S.paperAmt;$('paperAmtV').textContent=S.paperAmt+'%';$('paperWarp').value=S.paperWarp;$('paperWarpV').textContent=S.paperWarp+'%';$('paperAmt').disabled=$('paperWarp').disabled=$('paperNew').disabled=!S.paper}
-$('paper').addEventListener('change',e=>{S.paper=e.target.checked;if(S.paper&&!S.paperSeed)S.paperSeed=Paper.newSeed();paperUI();render();save()});
+$('paper').addEventListener('change',e=>{S.paper=e.target.checked;if(S.paper){S.scanOn=false;if(!S.paperSeed)S.paperSeed=Paper.newSeed()}syncUI();render();save()});
 $('paperAmt').addEventListener('input',e=>{S.paperAmt=+e.target.value;paperUI();render();save()});
 $('paperWarp').addEventListener('input',e=>{S.paperWarp=+e.target.value;paperUI();render();save()});
 $('paperNew').addEventListener('click',()=>{S.paperSeed=Paper.newSeed();render();save()});
@@ -234,7 +236,8 @@ function swatches(id,list,key){
 function syncUI(){paperUI();
   fields.forEach(k=>$(k).value=S[k]);
   document.querySelectorAll('#tone button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.tone));
-  $('contrast').value=S.contrast;$('contrastV').textContent=(S.contrast>0?'+':'')+S.contrast;$('scan').value=S.scan;$('scanV').textContent=S.scan;
+  $('contrast').value=S.contrast;$('contrastV').textContent=(S.contrast>0?'+':'')+S.contrast;$('scanOn').checked=S.scanOn;$('scan').value=S.scan;$('scanV').textContent=S.scan;$('scan').disabled=!S.scanOn;
+  $('scanFs').disabled=S.paper;$('paperFs').disabled=S.scanOn;
   $('film').checked=S.film;$('exposure').value=S.exposure;$('grain').value=S.grain;
   $('exposureV').textContent=(S.exposure>0?'+':'')+(S.exposure/100).toFixed(2);$('grainV').textContent=S.grain;
   swatches('bgSw',BGS,'bg');swatches('inkSw',INKS,'ink');
@@ -245,6 +248,7 @@ $('film').onchange=e=>{S.film=e.target.checked;processPhoto();save()};
 $('exposure').addEventListener('input',e=>{S.exposure=+e.target.value;syncUI();processPhoto();save()});
 $('contrast').addEventListener('input',e=>{S.contrast=+e.target.value;syncUI();processPhoto();save()});
 $('scan').addEventListener('input',e=>{S.scan=+e.target.value;syncUI();render();save()});
+$('scanOn').addEventListener('change',e=>{S.scanOn=e.target.checked;if(S.scanOn)S.paper=false;syncUI();render();save()});
 $('grain').addEventListener('input',e=>{S.grain=+e.target.value;syncUI();render();save()});
 function setZoom(z){zoom=Math.max(1,Math.min(3,z));$('zoom').value=Math.round(zoom*100);$('zoomV').textContent=Math.round(zoom*100)+'%';render()}
 $('zoom').addEventListener('input',e=>setZoom(e.target.value/100));
