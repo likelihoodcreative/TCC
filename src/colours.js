@@ -20,7 +20,8 @@ const PRESETS=(()=>{const out=[],B=PAL_BG;
   return out})();
 function pickPresets(){ // two solid, two 2-colour, two 3-colour, in random order
   const pick=(list,n)=>{const l=list.slice(),o=[];while(l.length&&o.length<n)o.push(l.splice(Math.floor(Math.random()*l.length),1)[0]);return o};
-  const by=k=>PRESETS.filter(p=>p.stops.length===k);
+  const ok=window.STOPS_OK||(()=>true); // a tool can rule some backgrounds out
+  const by=k=>PRESETS.filter(p=>p.stops.length===k&&ok(p.stops));
   return pick([...pick(by(1),2),...pick(by(2),2),...pick(by(3),2)],6)}
 function applyPreset(p){
   S.bgMode=String(p.stops.length);S.bg=p.stops[0];if(p.stops[1])S.bg2=p.stops[1];if(p.stops[2])S.bg3=p.stops[2];S.ink=p.ink;

@@ -28,7 +28,8 @@
    },
    "stops": [
     "#F999A3",
-    "#E9E4DA"
+    "#E9E4DA",
+    "#F999A3"
    ],
    "ink": "#2F0409",
    "tone": "color",
@@ -45,6 +46,8 @@
     "footer": "10 December"
    },
    "stops": [
+    "#E9E4DA",
+    "#F999A3",
     "#E9E4DA"
    ],
    "ink": "#2F0409",

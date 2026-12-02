@@ -68,7 +68,8 @@ label .v{float:right;color:#cfcfcf;font-variant-numeric:tabular-nums}
     <label>Kicker (optional, above the title)</label><input type="text" id="kicker">
     <label>Script title</label><input type="text" id="title">
     <label>Title size <span class="v" id="titleScaleV"></span></label><input type="range" id="titleScale" min="60" max="160" value="100">
-    <label>Title position <span class="v" id="titleYV"></span></label><input type="range" id="titleY" min="-120" max="120" value="0">
+    <label>Title up / down <span class="v" id="titleYV"></span></label><input type="range" id="titleY" min="-120" max="120" value="0">
+    <label>Title left / right <span class="v" id="titleXV"></span></label><input type="range" id="titleX" min="-150" max="150" value="0">
     <label>Subtitle</label><input type="text" id="subtitle">
   </fieldset>
 
@@ -160,8 +161,17 @@ const SWASH='"Calgary Script Swash", cursive';
 const BORDER_SIZE=50,BORDER_SOFT=40;
 const greyHex=g=>{const v=Math.round(255*(1-g/100)).toString(16).padStart(2,'0');return '#'+v+v+v};
 const BGS=['#E9E4DA','#EB5E2D','#F999A3','#646FFC'];
+// cream only as part of a 3-colour gradient, never solid or in a 2-colour gradient
+const CREAM='#e9e4da',isCream=c=>(c||'').toLowerCase()===CREAM;
+window.STOPS_OK=stops=>stops.length===3||!stops.some(isCream);
+function creamRule(){ // swap cream out of a solid / 2-colour background
+  if(S.bgMode==='3')return;
+  const other=avoid=>BGS.find(c=>!isCream(c)&&c.toLowerCase()!==(avoid||'').toLowerCase());
+  if(isCream(S.bg))S.bg=other(S.bgMode==='2'?S.bg2:null);
+  if(S.bgMode==='2'&&isCream(S.bg2))S.bg2=other(S.bg);
+}
 const INKS=['#070B1D','#0D0D0D','#2F0409'];
-const DEFAULTS={contrast:0,tone:'color',scanOn:true,scan:50,scanIdx:null,scanFlip:0,paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,kicker:'',title:'Wednesday',titleScale:100,titleY:0,swash:false,subtitle:'£5 JUBEL',left:'5PM\n11PM',right:'ALL\nNIGHT',footer:'EVERY WEEK',address:'44-48 Clapham High St,\nLondon SW4 7UR',bg:'#EB5E2D',bgMode:'1',bg2:'#F999A3',bg3:'#E9E4DA',ink:'#0D0D0D',logo:true,border:false,grey:27,film:true,exposure:0,grain:0,bw:false};
+const DEFAULTS={contrast:0,tone:'color',scanOn:true,scan:50,scanIdx:null,scanFlip:0,paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,kicker:'',title:'Wednesday',titleScale:100,titleY:0,titleX:0,swash:false,subtitle:'£5 JUBEL',left:'5PM\n11PM',right:'ALL\nNIGHT',footer:'EVERY WEEK',address:'44-48 Clapham High St,\nLondon SW4 7UR',bg:'#EB5E2D',bgMode:'1',bg2:'#F999A3',bg3:'#E9E4DA',ink:'#0D0D0D',logo:true,border:false,grey:27,film:true,exposure:0,grain:0,bw:false};
 const KEY='corner-poster-v6'; // v6: new layout (margins 90, full-width venue line)
 const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
 function loadDefaultPhoto(){const i=new Image();i.onload=()=>setPhoto(i);i.src=DEFAULT_PHOTO}
@@ -253,7 +263,7 @@ function renderContent(forExport){
     ctx.save();ctx.textAlign='left';ctx.font=size+'px '+SCRIPT;
     // centre on the ink, not the advance (the script leans right)
     const mm=ctx.measureText(t),il=-mm.actualBoundingBoxLeft,ir=mm.actualBoundingBoxRight;
-    ctx.fillText(t,W/2-ctx.measureText(t).width/2,baseline); // centred on its advance, as in InDesign: the swashes hang past the margins
+    ctx.fillText(t,W/2-ctx.measureText(t).width/2+(S.titleX||0),baseline); // centred on its advance, as in InDesign: the swashes hang past the margins
     ctx.restore();
   }
 
@@ -483,10 +493,11 @@ function borderUI(){$('border').checked=S.border;$('grey').value=S.grey;$('greyV
   $('greyW').style.display=S.borderCol?'none':''}
 function photoUI(){$('film').checked=S.film;document.querySelectorAll('#tone button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.tone||'color')));$('exposure').value=S.exposure;$('grain').value=S.grain;
   $('exposureV').textContent=(S.exposure>0?'+':'')+(S.exposure/100).toFixed(2);$('grainV').textContent=S.grain}
-function syncUI(){paperUI();scanUI();
+function syncUI(){creamRule();paperUI();scanUI();
   fields.forEach(k=>$(k).value=S[k]);
-  $('titleScale').value=S.titleScale;$('titleScaleV').textContent=S.titleScale+'%';$('titleY').value=S.titleY||0;$('titleYV').textContent=((S.titleY||0)>0?'+':'')+(S.titleY||0)+'px';$('logo').checked=S.logo;
-  swatches('bgSw',BGS,'bg');swatches('inkSw',INKS,'ink');swatches('bg2Sw',BGS,'bg2');swatches('bg3Sw',BGS,'bg3');
+  $('titleScale').value=S.titleScale;$('titleScaleV').textContent=S.titleScale+'%';$('titleX').value=S.titleX||0;$('titleXV').textContent=((S.titleX||0)>0?'+':'')+(S.titleX||0)+'px';$('titleY').value=S.titleY||0;$('titleYV').textContent=((S.titleY||0)>0?'+':'')+(S.titleY||0)+'px';$('logo').checked=S.logo;
+  const bgList=S.bgMode==='3'?BGS:BGS.filter(c=>!isCream(c));
+  swatches('bgSw',bgList,'bg');swatches('inkSw',INKS,'ink');swatches('bg2Sw',bgList,'bg2');swatches('bg3Sw',BGS,'bg3');
   document.querySelectorAll('#bgMode button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.bgMode));
   $('bgL1').textContent=S.bgMode==='1'?'Colour':'Gradient top';
   $('bg2W').style.display=S.bgMode==='1'?'none':'';$('bg3W').style.display=S.bgMode==='3'?'':'none';
@@ -495,6 +506,7 @@ function syncUI(){paperUI();scanUI();
 fields.forEach(k=>$(k).addEventListener('input',e=>{S[k]=e.target.value;render();save()}));
 $('titleScale').addEventListener('input',e=>{S.titleScale=+e.target.value;syncUI();render();save()});
 $('titleY').addEventListener('input',e=>{S.titleY=+e.target.value;syncUI();render();save()});
+$('titleX').addEventListener('input',e=>{S.titleX=+e.target.value;syncUI();render();save()});
 document.querySelectorAll('#bgMode button').forEach(b=>b.onclick=()=>{S.bgMode=b.dataset.v;syncUI();render();save()});
 $('logo').addEventListener('change',e=>{S.logo=e.target.checked;render();save()});
 function setZoom(z){zoom=Math.max(0.5,Math.min(3,z));$('zoom').value=Math.round(zoom*100);$('zoomV').textContent=Math.round(zoom*100)+'%';render()}
