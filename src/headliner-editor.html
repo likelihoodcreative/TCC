@@ -196,18 +196,18 @@ function fitLine(t,maxCap,maxW=CW,x0=M){const m=m100(t);let s=maxW/(m.l+m.r);if(
 const HM=36; // tighter margins, as on the reference
 function layout(){
   const head=up(S.headline),sub=up(S.sub),date=up(dateText()),ven=up(S.venue),corner=up(S.corner),foot=up(S.footer);
-  const d=pickedDate(),day=up(d?DAYS[d.getDay()]:S.day);
+  const d=pickedDate(),day=up(d?DAYS[d.getDay()]:S.day).slice(0,3); // short day, stacked: SAT
   const X0=HM,XW=W-2*HM,g=18,rule=5,band=48,bottom=150,L={},pos={};
   L.head=head&&fitLine(head,250,XW,X0);
   L.sub=sub&&fitLine(sub,66,XW,X0);
-  // date row: a narrow boxed column with the day spelled top to bottom, then date + venue to the margin
-  const row=date+(ven?' - '+ven:''),colW=day?34:0,rowX=X0+colW+(day?14:0);
-  L.row=row&&fitLine(row,92,XW-colW-(day?14:0),rowX);
+  // date row: the short day stacked letter over letter, then date + venue to the margin
+  const row=date+(ven?' - '+ven:''),colW=day?24:0,rowX=X0+colW+(day?12:0);
+  L.row=row&&fitLine(row,92,XW-colW-(day?12:0),rowX);
   if(L.row)L.row.x=rowX+m100(row).l*L.row.s; // ranged left after the day column
   L.day=day;L.colW=colW;
   // icons + corner block share the right side of the bottom area; the crop photo sits left
   const cropW=Math.round(XW*0.44),rx=X0+cropW+20,rw=XW-cropW-20;
-  L.corner=corner&&fitLine(corner,40,rw,rx);
+  L.corner=corner&&fitLine(corner,(bottom-22)/2,rw,rx); // fills the right column
   let y=HM;
   if(L.head){y+=L.head.cap;pos.head=y;y+=g}
   const photoTop=y;
@@ -270,24 +270,26 @@ function render(forExport){
   if(L.row){
     ctx.fillRect(HM,pos.rule1,W-2*HM,5);ctx.fillRect(HM,pos.rule2,W-2*HM,5);
     put(L.row,pos.row);
-    if(L.day){ // boxed vertical day
-      const top=pos.rowTop,h=L.row.cap,letters=[...L.day],lh=h/letters.length,cs=Math.min(lh*0.8,22);
-      ctx.fillStyle=S.ink;ctx.fillRect(HM,top,2.5,h);ctx.fillRect(HM+L.colW-2.5,top,2.5,h);
-      ctx.font=font(cs/0.72,700);ctx.textAlign='center';
-      letters.forEach((c,i)=>ctx.fillText(c,HM+L.colW/2,top+lh*i+lh/2+cs/2));
+    if(L.day){ // short day, one letter per line, filling the row's cap height (no rules)
+      const top=pos.rowTop,h=L.row.cap,letters=[...L.day],gap=h*0.08,cs=(h-gap*(letters.length-1))/letters.length;
+      ctx.fillStyle=S.ink;ctx.font=font(cs/m100('H').cap,800);ctx.textAlign='center';
+      letters.forEach((c,i)=>ctx.fillText(c,HM+L.colW/2,top+(cs+gap)*i+cs));
     }
   }
   drawCrop(crop,B,forExport);
   // icons: alternating pint / cocktail, evenly spread
-  {const I=L.icons,n=6,h=L.corner?L.corner.cap:Math.min(I.h*0.7,70);/* same height as the text beside them */const kinds=['pint','cocktail'];
+  {const I=L.icons,h=L.corner?L.corner.cap:Math.min(I.h*0.7,70),kinds=['pint','cocktail'];
+    // same height as the line below; as many as fit with a gap of about half an icon, spread edge to edge
+    const avg=(iconW('pint',h)+iconW('cocktail',h))/2;let n=Math.max(2,Math.floor((I.w+avg*0.5)/(avg*1.5)));
     const ws=Array.from({length:n},(_,i)=>iconW(kinds[i%2],h)),gap=(I.w-ws.reduce((a,b)=>a+b,0))/(n-1);
     let x=I.x;ws.forEach((w,i)=>{drawIcon(kinds[i%2],x,I.y+(I.h-h)/2,h);x+=w+gap})}
   if(L.corner)put(L.corner,pos.bottom.y+pos.bottom.h);
   // footer band: ink bar, letter-spaced text in the background colour
   {const b=pos.band;ctx.fillStyle=S.ink;ctx.fillRect(b.x,b.y,b.w,b.h);
-    const t=up(S.footer);if(t){let cap=19;ctx.font=font(cap/0.72,800);const sp=cap*0.55;ctx.letterSpacing=sp+'px';
-      let w=ctx.measureText(t).width;if(w>b.w-40){cap*= (b.w-40)/w;ctx.font=font(cap/0.72,800)}
-      ctx.textAlign='center';ctx.fillStyle=S.bgMode==='1'?S.bg:S.bg;ctx.fillText(t,b.x+b.w/2+sp/2,b.y+b.h/2+cap/2);ctx.letterSpacing='0px'}}
+    const t=up(S.footer);if(t){let cap=19;const pad=24,avail=b.w-2*pad;ctx.font=font(cap/m100('H').cap,800);ctx.letterSpacing='0px';
+      let w0=ctx.measureText(t).width;if(w0>avail){cap*=avail/w0;ctx.font=font(cap/m100('H').cap,800);w0=ctx.measureText(t).width}
+      const n=[...t].length,sp=n>1?(avail-w0)/(n-1):0; // spread the letters to fill the band
+      ctx.letterSpacing=sp+'px';ctx.textAlign='left';ctx.fillStyle=S.bg;ctx.fillText(t,b.x+pad,b.y+b.h/2+cap/2);ctx.letterSpacing='0px'}}
   finish();
 }
 
