@@ -245,15 +245,15 @@ function renderContent(forExport){
     ctx.font='100px '+SCRIPT;const m=ctx.measureText(t),tw=m.width,ta=m.actualBoundingBoxAscent,td=m.actualBoundingBoxDescent;
     const asc=ctx.measureText('W').actualBoundingBoxAscent||70;
     const fitK=kick?0.8:1;
-    ctx.font='100px '+SCRIPT;const inkW=m.actualBoundingBoxLeft+m.actualBoundingBoxRight;
-    const base=Math.min(956/inkW*100,225/asc*100)*fitK,k=S.titleScale/100,size=base*k;
+    // InDesign spec: Calgary Script 263.94 pt for WEDNESDAY (advance 932 px, origin x 73.6); other words fit that width
+    const base=Math.min(932.4/tw*100,263.94,225/asc*100)*fitK,k=S.titleScale/100,size=base*k;
     // grow and shrink around the word's vertical middle
     const mid=(td-ta)/100*base/2;
-    const baseline=284+(kick?kCap-4:0)+mid-mid*k+(S.titleY||0);
+    const baseline=278.6+(kick?kCap+2:0)+mid-mid*k+(S.titleY||0);
     ctx.save();ctx.textAlign='left';ctx.font=size+'px '+SCRIPT;
     // centre on the ink, not the advance (the script leans right)
     const mm=ctx.measureText(t),il=-mm.actualBoundingBoxLeft,ir=mm.actualBoundingBoxRight;
-    ctx.fillText(t,552-(il+ir)/2,baseline); // ink centre at 552: the layout lets it hang a little past the right margin
+    ctx.fillText(t,W/2-ctx.measureText(t).width/2,baseline); // centred on its advance, as in InDesign: the swashes hang past the margins
     ctx.restore();
   }
 
@@ -261,7 +261,7 @@ function renderContent(forExport){
   // with the photo kept where it is (centred on the poster)
   const V=vstack();
   // subtitle
-  ctx.letterSpacing='1.5px';gothicFit(up(S.subtitle),700,V.subCap,W/2,V.subBase,W-2*M);ctx.letterSpacing='0px';
+  ctx.letterSpacing='1px';gothicFit(up(S.subtitle),700,V.subCap,W/2,V.subBase,W-2*M);ctx.letterSpacing='0px';
 
   // image box
   ctx.save();ctx.beginPath();ctx.rect(BOX.x,BOX.y,BOX.w,BOX.h);ctx.clip();
@@ -289,10 +289,10 @@ function renderContent(forExport){
   sideBlock(up(S.right),W-M-(W-M-BOX.x-BOX.w)*0.45);
 
   // footer
-  ctx.letterSpacing='1.5px';gothicFit(up(S.footer),700,V.footCap,W/2,V.footBase,W-2*M);ctx.letterSpacing='0px';
+  ctx.letterSpacing='1px';gothicFit(up(S.footer),700,V.footCap,W/2,V.footBase,W-2*M);ctx.letterSpacing='0px';
 
   // address, up to two lines
-  ctx.letterSpacing='2.5px';V.addr.forEach((l,i)=>gothicFit(l,400,V.addrCap,W/2,V.addrBase[i],W-2*M));ctx.letterSpacing='0px';
+  ctx.letterSpacing='0.6px';V.addr.forEach((l,i)=>gothicFit(l,500,V.addrCap,W/2,V.addrBase[i],W-2*M));ctx.letterSpacing='0px';
 
   // venue line, set as on the Dense Type poster: Alternate Gothic ATF 700, centred
   if(S.logo){ctx.letterSpacing=V.venueLS+'px';ctx.font=V.venueFont;ctx.textAlign='left';ctx.fillText(VENUE,M-V.venueL,V.venueBase);ctx.letterSpacing='0px'}
@@ -300,7 +300,7 @@ function renderContent(forExport){
 function vstack(){
   // from the InDesign layout: £5 JUBEL and EVERY WEEK sit 36/40 px off the photo; THE CORNER, CLAPHAM
   // fills the margins on the bottom margin; the address is centred between EVERY WEEK and the venue line
-  const subCap=71,footCap=71,addrCap=54,addrLead=20,venueCap=68,bottom=H-M;
+  const subCap=74,footCap=74,addrCap=55,addrLead=17,venueCap=74,bottom=H-M;
   const addr=(S.address||'').toUpperCase().split('\n').map(l=>l.trim()).filter(Boolean).slice(0,2);
   // venue line: cap 68, letter-spaced to run margin to margin (ink edge to ink edge)
   let venueFont=gothic(700,venueCap);ctx.font=venueFont;ctx.letterSpacing='0px';ctx.textAlign='left'; // bbox left depends on alignment
@@ -308,24 +308,25 @@ function vstack(){
   if(ink>W-2*M){venueFont=gothic(700,venueCap*(W-2*M)/ink);ctx.font=venueFont;mv=ctx.measureText(VENUE);ink=mv.actualBoundingBoxLeft+mv.actualBoundingBoxRight}
   const venueLS=Math.max(0,(W-2*M-ink)/(VENUE.length-1)),venueL=mv.actualBoundingBoxLeft;
   const addrH=addr.length?addr.length*addrCap+(addr.length-1)*addrLead:0;
-  const footBase=BOX.y+BOX.h+40+footCap;
+  const footBase=BOX.y+BOX.h+108; // EVERY WEEK baseline 972 in the layout
   const end=S.logo?bottom-venueCap:bottom;
-  const g2=Math.max(12,(end-footBase-addrH)/2);
-  const addrBase=[];let y=footBase;
-  if(addr.length){y+=g2+addrCap;addrBase.push(y);if(addr[1]){y+=addrLead+addrCap;addrBase.push(y)}}
+  // address sits 34 px above the venue line (as in the layout); without the venue line it centres in the space
+  const g2=Math.max(12,(end-footBase-addrH)/2),gB=S.logo?Math.min(34,g2):g2;
+  const addrBase=[];const y=end-gB-addrH+addrCap;
+  if(addr.length){addrBase.push(y);if(addr[1])addrBase.push(y+addrLead+addrCap)}
   return{subCap,subBase:BOX.y-36,footCap,footBase,addr,addrCap,addrBase,venueFont,venueLS,venueL,venueBase:bottom};
 }
 function sideBlock(str,cx){
   const lines=str.split('\n').filter(l=>l.trim()!=='').slice(0,4);
   if(!lines.length)return;
-  const cap=36,lead=52,maxW=BOX.x-M-24;
+  const cap=36,lead=54,maxW=BOX.x-M-24;
   let f=gothic(700,cap);
   ctx.font=f;
   const widest=Math.max(...lines.map(l=>ctx.measureText(l).width));
   if(widest>maxW)f=gothic(700,cap*maxW/widest);
   const mid=BOX.y+BOX.h/2;
   const top=mid-((lines.length-1)*lead)/2+cap/2;
-  lines.forEach((l,i)=>textC(l,cx,top+i*lead,f));
+  ctx.letterSpacing='0.5px';lines.forEach((l,i)=>textC(l,cx,top+i*lead,f));ctx.letterSpacing='0px';
 }
 function clampPan(dw,dh){
   const mx=Math.abs(dw-BOX.w)/2,my=Math.abs(dh-BOX.h)/2;
@@ -549,7 +550,7 @@ $('reset').onclick=()=>{S=Object.assign({},DEFAULTS);syncUI();loadDefaultPhoto()
 
 // ---------- fonts ----------
 syncUI();render();loadDefaultPhoto();
-Promise.allSettled([300,600,700,800,900].map(w=>document.fonts.load(w+' 40px "alternate-gothic-atf"')).concat(document.fonts.load('700 40px "alternate-gothic-condensed-a"'),document.fonts.load('40px "Calgary Script"'),document.fonts.load('40px "Calgary Script Swash"'))).then(()=>{for(const k in capCache)delete capCache[k];render()});
+Promise.allSettled([300,500,600,700,800,900].map(w=>document.fonts.load(w+' 40px "alternate-gothic-atf"')).concat(document.fonts.load('700 40px "alternate-gothic-condensed-a"'),document.fonts.load('40px "Calgary Script"'),document.fonts.load('40px "Calgary Script Swash"'))).then(()=>{for(const k in capCache)delete capCache[k];render()});
 document.fonts.addEventListener('loadingdone',()=>{for(const k in capCache)delete capCache[k];render()});
 </script>
 </body>
