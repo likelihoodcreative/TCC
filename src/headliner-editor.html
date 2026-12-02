@@ -333,11 +333,29 @@ function findFace(){
   const d=g.getImageData(0,0,w,h).data,gray=new Uint8Array(w*h);
   for(let i=0;i<w*h;i++)gray[i]=(2*d[i*4]+7*d[i*4+1]+d[i*4+2])/10;
   let dets=pico.run_cascade({pixels:gray,nrows:h,ncols:w,ldim:w},FACE,{shiftfactor:0.08,minsize:Math.max(20,Math.round(Math.min(w,h)*0.04)),maxsize:Math.max(w,h),scalefactor:1.08});
-  dets=pico.cluster_detections(dets,0.2).filter(t=>t[3]>15);
+  const raw=pico.cluster_detections(dets,0.2);
+  dets=raw.filter(t=>t[3]>15);
+  if(!dets.length)dets=raw.filter(t=>t[3]>6); // nothing sure: take a weaker face over none
   if(!dets.length)return null;
-  // the biggest confident face; nudged up a touch so the eyes sit in the middle of the frame
-  dets.sort((a,b)=>b[2]*Math.min(1,b[3]/200)-a[2]*Math.min(1,a[3]/200));
-  const [r,c0,size]=dets[0];return{x:c0/k,y:(r+size*0.28)/k}; /* centre on the mouth, not the eyes */
+  // per face: look for teeth in the lower face (bright, low-colour pixels against the face's own skin tone).
+  // A face with a visible smile wins over a bigger one without; the crop centres on the teeth.
+  const scored=dets.slice(0,6).map(([r,c0,size,q])=>{
+    const sm=smileIn(d,w,h,r,c0,size);
+    return{x:(sm?sm.x:c0)/k,y:(sm?sm.y:r+size*0.36)/k,score:size*Math.min(1,q/200)*(sm?1+2*sm.amt:1)}});
+  scored.sort((a,b)=>b.score-a.score);
+  return{x:scored[0].x,y:scored[0].y};
+}
+function smileIn(d,w,h,r,c,size){
+  // "whiteness": bright and colourless (teeth) scores high; skin and lips score low
+  const wh=i=>0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2]-1.5*(Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]));
+  const band=(ya,yb,xa,xb)=>{const out=[];for(let y=Math.max(0,Math.round(r+size*ya));y<Math.min(h,r+size*yb);y++)for(let x=Math.max(0,Math.round(c+size*xa));x<Math.min(w,c+size*xb);x++)out.push([x,y,wh((y*w+x)*4)]);return out};
+  const skin=band(-0.05,0.1,-0.25,0.25).map(p=>p[2]).sort((a,b)=>a-b),mouth=band(0.17,0.5,-0.28,0.28);
+  if(skin.length<10||mouth.length<10)return null;
+  const skW=skin[skin.length>>1],top=mouth.map(p=>p[2]).sort((a,b)=>a-b)[Math.floor(mouth.length*0.99)],diff=top-skW;
+  if(diff<80)return null; // nothing much whiter than the skin: lips, not teeth
+  const cut=skW+0.6*diff;let sx=0,sy=0,sw=0;
+  for(const [x,y,v] of mouth)if(v>cut){const k=v-cut;sx+=x*k;sy+=y*k;sw+=k}
+  return sw>0?{x:sx/sw,y:sy/sw,amt:Math.min(1,0.3+(diff-80)/60)}:null;
 }
 {const base=setPhoto;setPhoto=function(i){cropPan={x:0,y:0};base(i);cropFace=findFace();render()}} // new photo: crop finds a face, else starts centred
 // ---------- paper ----------
