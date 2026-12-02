@@ -83,7 +83,7 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
     <label class="check"><input type="checkbox" id="film"> Film look (Funsaver Ultramax 800)</label>
     <label>Colour</label>
     <div class="seg" id="tone"><button data-v="duo">Duotone</button><button data-v="bw">B&amp;W</button><button data-v="color">Colour</button><button data-v="map">Black / blue map</button></div>
-    <div class="hint">Duotone: the photo in B&amp;W, multiplied onto the background so its colour shows through.</div>
+    <div class="hint">Duotone: darks in the ink colour, lights in the background colour.</div>
     <div class="hint" id="toneNote"></div>
     <label>Exposure <span class="v" id="exposureV">0.00</span></label><input type="range" id="exposure" min="-200" max="200" value="0">
     <label>Contrast <span class="v" id="contrastV"></span></label><input type="range" id="contrast" min="-100" max="100" value="0">
@@ -230,9 +230,7 @@ function render(forExport){
     const mx=Math.abs(dw-B.w)/2,my=Math.abs(dh-B.h)/2;
     pan.x=Math.max(-mx,Math.min(mx,pan.x));pan.y=Math.max(-my,Math.min(my,pan.y));
     ctx.imageSmoothingQuality='high';
-    if(duo)ctx.globalCompositeOperation='multiply';
-    ctx.drawImage(proc,B.x+(B.w-dw)/2+pan.x,B.y+(B.h-dh)/2+pan.y,dw,dh);
-    ctx.globalCompositeOperation='source-over';
+    if(duo)drawDuo(B,B.x+(B.w-dw)/2+pan.x,B.y+(B.h-dh)/2+pan.y,dw,dh);else ctx.drawImage(proc,B.x+(B.w-dw)/2+pan.x,B.y+(B.h-dh)/2+pan.y,dw,dh);
     if(S.grain>0){ctx.globalCompositeOperation='overlay';ctx.globalAlpha=S.grain/100;
       ctx.drawImage(grainTile(),0,0,B.w/1.3,B.h/1.3,B.x,B.y,B.w,B.h);
       ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1}

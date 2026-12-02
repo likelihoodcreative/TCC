@@ -63,3 +63,18 @@ $('contrast').addEventListener('input',e=>{S.contrast=+e.target.value;contrastUI
 function grainUI(){const n=$('grainNote');if(n)n.textContent=S.scanOn&&!S.paper?'Set to 0 while the scanner texture is on.':''}
 $('scanOn').addEventListener('change',()=>{if(S.scanOn){S.grain=0;$('grain').value=0;$('grainV').textContent=0;render();save()}});
 {const base=render;render=function(x){contrastUI();grainUI();return base(x)}}
+
+// ---------- duotone draw: darks = ink, lights = the page colour under the box ----------
+// The photo is already grey (duotone is processed as B&W); each pixel is mixed ink -> page.
+// Works under the canvas transform (What's On's blurred border scales the content).
+function drawDuo(B,ox,oy,dw,dh){
+  const T=ctx.getTransform(),cw=ctx.canvas.width,ch=ctx.canvas.height;
+  let px=Math.round(T.a*B.x+T.e),py=Math.round(T.d*B.y+T.f),pw=Math.round(T.a*B.w),ph=Math.round(T.d*B.h);
+  const x1=Math.max(0,px),y1=Math.max(0,py),x2=Math.min(cw,px+pw),y2=Math.min(ch,py+ph);if(x2<=x1||y2<=y1)return;
+  const w=x2-x1,h=y2-y1,o=drawDuo.c||(drawDuo.c=document.createElement('canvas'));o.width=w;o.height=h;
+  const g=o.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.setTransform(T.a,0,0,T.d,T.e-x1,T.f-y1);g.imageSmoothingQuality='high';g.drawImage(proc,ox,oy,dw,dh);
+  let page;try{page=ctx.getImageData(x1,y1,w,h)}catch(e){ctx.save();ctx.globalCompositeOperation='multiply';ctx.drawImage(proc,ox,oy,dw,dh);ctx.restore();return}
+  const P=page.data,G=g.getImageData(0,0,w,h).data,ink=hexRGB(S.ink);
+  for(let i=0;i<P.length;i+=4){const t=G[i]/255;P[i]=ink[0]+(P[i]-ink[0])*t;P[i+1]=ink[1]+(P[i+1]-ink[1])*t;P[i+2]=ink[2]+(P[i+2]-ink[2])*t}
+  ctx.putImageData(page,x1,y1);
+}

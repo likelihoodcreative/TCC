@@ -1,0 +1,3 @@
+
+/* picojs (c) Nenad Markus et al., MIT licence: https://github.com/nenadmarkus/picojs
+   facefinder cascade from https://github.com/nenadmarkus/pico (MIT). Copied for the Headliner close crop. */

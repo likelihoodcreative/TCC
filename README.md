@@ -7,6 +7,7 @@ Instagram poster editors for The Corner Clapham. Each page runs entirely in the 
 - `show-card-editor.html`: Show Card (letterpress show-card layout: presented-by line, headline, square duotone photo, date with stacked time, venue)
 - `headliner-editor.html`: Headliner (big headline, wide photo, boxed date row, close crop, pint/cocktail icons, footer band)
 - `club-night-editor.html`: Club Night (stacked headline, repeating day with icons, photo, date with icons, name, footer)
+- Headliner's close crop finds a face with pico.js (`assets/vendor/pico.js`, `assets/vendor/facefinder`, MIT; see `pico-NOTICE.txt`)
 - `photo-studio.html`: Photo Studio (one effect applied to a batch of photos, downloaded as a zip at 1080 px wide; JSZip vendored in `assets/vendor/`)
 - `dense-type-editor.html`: Dense Type (full-width header lines, repeated word in columns, framed photo, gradients, black / blue map)
 - `logo-shuffle/`: the logo with one of 35 alternate Clapham scripts, picked at random, in two styles: Script (filled) and Line (stroked path) (see below)
