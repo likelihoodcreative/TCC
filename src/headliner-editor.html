@@ -181,6 +181,7 @@ function drawPhoto(B,forExport,extra,fx,fy){
   }else if(!forExport&&!extra){ctx.fillStyle=S.bg;ctx.globalAlpha=.6;ctx.font='600 22px system-ui,sans-serif';ctx.textAlign='center';ctx.fillText('+ ADD PHOTO',B.x+B.w/2,B.y+B.h/2+8);ctx.globalAlpha=1}
   ctx.restore();
 }
+function bgStyle(){if(S.bgMode==='1')return S.bg;const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,S.bg);if(S.bgMode==='2')g.addColorStop(1,S.bg2);else{g.addColorStop(0.5,S.bg2);g.addColorStop(1,S.bg3)}return g}
 function paintBg(){
   if(S.bgMode==='1')ctx.fillStyle=S.bg;
   else{const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,S.bg);if(S.bgMode==='2')g.addColorStop(1,S.bg2);else{g.addColorStop(0.5,S.bg2);g.addColorStop(1,S.bg3)}ctx.fillStyle=g}
@@ -202,7 +203,7 @@ function layout(){
   L.sub=sub&&fitLine(sub,66,XW,X0);
   // date row: the short day stacked letter over letter, then date + venue to the margin
   const row=date+(ven?' - '+ven:''),colW=day?24:0,rowX=X0+colW+(day?12:0);
-  L.row=row&&fitLine(row,92,XW-colW-(day?12:0),rowX);
+  L.row=row&&fitLine(row,ven?92:165,XW-colW-(day?12:0),rowX); // no venue after the date: the date grows and the photo gives way
   if(L.row)L.row.x=rowX+m100(row).l*L.row.s; // ranged left after the day column
   L.day=day;L.colW=colW;
   // icons + corner block share the right side of the bottom area; the crop photo sits left
@@ -224,39 +225,34 @@ function layout(){
 
 // ---------- close crop: 2x the main photo's scale, its own pan, light halftone screen ----------
 function drawCrop(C,B,forExport){
-  ctx.save();ctx.beginPath();ctx.rect(C.x,C.y,C.w,C.h);ctx.clip();
-  const duo=img&&proc&&effectiveTone()==='duo';
-  if(!duo){ctx.fillStyle=S.ink;ctx.fillRect(C.x,C.y,C.w,C.h)}
-  if(img&&proc){
-    const main=Math.max(B.w/proc.width,B.h/proc.height)*zoom,s=main*(S.cropZoom||2);
-    // centre of the main view in photo pixels, then the crop's own offset
-    const cx0=proc.width/2-pan.x/main,cy0=proc.height/2-pan.y/main;
-    const hw=C.w/2/s,hh=C.h/2/s;
-    cropPan.x=Math.max(hw-cx0,Math.min(proc.width-hw-cx0,cropPan.x));
-    cropPan.y=Math.max(hh-cy0,Math.min(proc.height-hh-cy0,cropPan.y));
-    const cx=cx0+cropPan.x,cy=cy0+cropPan.y;
-    if(duo)ctx.globalCompositeOperation='multiply';
-    ctx.imageSmoothingQuality='high';
-    ctx.drawImage(proc,C.x+C.w/2-cx*s,C.y+C.h/2-cy*s,proc.width*s,proc.height*s);
-    ctx.globalCompositeOperation='source-over';
-    halftone(C);
-  }
-  ctx.restore();
+  if(!(img&&proc))return;
+  const w=Math.round(C.w),h=Math.round(C.h),oc=drawCrop.c||(drawCrop.c=document.createElement('canvas'));
+  oc.width=w;oc.height=h;const o=oc.getContext('2d');
+  o.fillStyle='#fff';o.fillRect(0,0,w,h);
+  const main=Math.max(B.w/proc.width,B.h/proc.height)*zoom,s=main*(S.cropZoom||2);
+  // centre of the main view in photo pixels, then the crop's own offset
+  const cx0=proc.width/2-pan.x/main,cy0=proc.height/2-pan.y/main,hw=C.w/2/s,hh=C.h/2/s;
+  cropPan.x=Math.max(hw-cx0,Math.min(proc.width-hw-cx0,cropPan.x));
+  cropPan.y=Math.max(hh-cy0,Math.min(proc.height-hh-cy0,cropPan.y));
+  const cx=cx0+cropPan.x,cy=cy0+cropPan.y;
+  o.imageSmoothingQuality='high';o.drawImage(proc,w/2-cx*s,h/2-cy*s,proc.width*s,proc.height*s);
+  halftone(o,w,h);
+  // the whole crop multiplies onto the page, so the background shows through its lights
+  ctx.save();ctx.globalCompositeOperation='multiply';ctx.drawImage(oc,C.x,C.y);ctx.restore();
 }
-// monotone halftone: soften the enlarged photo with a wash of the background, then a 45° dot screen in the ink
-function halftone(C){
-  const x0=Math.round(C.x),y0=Math.round(C.y),w=Math.round(C.w),h=Math.round(C.h);
+// monotone halftone on the crop: lift it towards white, then a 45° dot screen in the ink
+function halftone(o,w,h){
   const k=(S.ht??50)/50;if(k<=0)return;
-  let d;try{d=ctx.getImageData(x0,y0,w,h).data}catch(e){return}
+  const d=o.getImageData(0,0,w,h).data;
   const lum=(x,y)=>{x=Math.max(0,Math.min(w-1,x|0));y=Math.max(0,Math.min(h-1,y|0));const i=(y*w+x)*4;return(0.2126*d[i]+0.7152*d[i+1]+0.0722*d[i+2])/255};
-  ctx.globalAlpha=Math.min(0.85,0.42*k);ctx.fillStyle=S.bg;ctx.fillRect(x0,y0,w,h);ctx.globalAlpha=1;
+  o.globalAlpha=Math.min(0.85,0.42*k);o.fillStyle='#fff';o.fillRect(0,0,w,h);o.globalAlpha=1;
   const cell=5.5,a=Math.PI/4,ca=Math.cos(a),sa=Math.sin(a),R=Math.hypot(w,h);
-  ctx.fillStyle=S.ink;ctx.globalAlpha=Math.min(1,0.55*k);ctx.beginPath();
+  o.fillStyle=S.ink;o.globalAlpha=Math.min(1,0.55*k);o.beginPath();
   for(let u=-R;u<R;u+=cell)for(let v=-R;v<R;v+=cell){
     const px=w/2+u*ca-v*sa,py=h/2+u*sa+v*ca;if(px<-cell||py<-cell||px>w+cell||py>h+cell)continue;
     const r=cell*0.62*Math.sqrt(1-lum(px,py));if(r<0.35)continue;
-    ctx.moveTo(x0+px+r,y0+py);ctx.arc(x0+px,y0+py,r,0,Math.PI*2)}
-  ctx.fill();ctx.globalAlpha=1;
+    o.moveTo(px+r,py);o.arc(px,py,r,0,Math.PI*2)}
+  o.fill();o.globalAlpha=1;
 }
 
 // ---------- render ----------
@@ -278,9 +274,9 @@ function render(forExport){
   }
   drawCrop(crop,B,forExport);
   // icons: alternating pint / cocktail, evenly spread
-  {const I=L.icons,h=L.corner?L.corner.cap:Math.min(I.h*0.7,70),kinds=['pint','cocktail'];
-    // same height as the line below; as many as fit with a gap of about half an icon, spread edge to edge
-    const avg=(iconW('pint',h)+iconW('cocktail',h))/2;let n=Math.max(2,Math.floor((I.w+avg*0.5)/(avg*1.5)));
+  {const I=L.icons,kinds=['pint','cocktail'],n=6;
+    // six icons, as large as the row allows: gaps of a third of an icon, edge to edge
+    const avg=(iconW('pint',100)+iconW('cocktail',100))/200,hW=I.w/(avg*(n+(n-1)/3)),h=Math.min(hW,I.h-10);
     const ws=Array.from({length:n},(_,i)=>iconW(kinds[i%2],h)),gap=(I.w-ws.reduce((a,b)=>a+b,0))/(n-1);
     let x=I.x;ws.forEach((w,i)=>{drawIcon(kinds[i%2],x,I.y+(I.h-h)/2,h);x+=w+gap})}
   if(L.corner)put(L.corner,pos.bottom.y+pos.bottom.h);
@@ -289,7 +285,7 @@ function render(forExport){
     const t=up(S.footer);if(t){let cap=19;const pad=24,avail=b.w-2*pad;ctx.font=font(cap/m100('H').cap,800);ctx.letterSpacing='0px';
       let w0=ctx.measureText(t).width;if(w0>avail){cap*=avail/w0;ctx.font=font(cap/m100('H').cap,800);w0=ctx.measureText(t).width}
       const n=[...t].length,sp=n>1?(avail-w0)/(n-1):0; // spread the letters to fill the band
-      ctx.letterSpacing=sp+'px';ctx.textAlign='left';ctx.fillStyle=S.bg;ctx.fillText(t,b.x+pad,b.y+b.h/2+cap/2);ctx.letterSpacing='0px'}}
+      ctx.letterSpacing=sp+'px';ctx.textAlign='left';ctx.fillStyle=bgStyle();ctx.fillText(t,b.x+pad,b.y+b.h/2+cap/2);ctx.letterSpacing='0px'}}
   finish();
 }
 
