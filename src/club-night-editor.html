@@ -186,8 +186,8 @@ function finish(){
   if(S.paper){Paper.displace(ctx,W,H,S.paperSeed,S.paperWarp/25,()=>render());Paper.apply(ctx,W,H,S.paperSeed,Math.min(1,S.paperAmt/100*[1,1.5,2][(S.paperLvl||1)-1]),()=>render())}
   scanDraw()}
 // "THE Corner" typed with THE in capitals and the next word not: set like the logo, a small THE
-// (55% of the cap height, top-aligned) over a solid bar, then the rest of the line
-const LOGO_THE=0.55,LOGO_BAR=0.25,LOGO_GAP=0.14;
+// (58% of the cap height, top-aligned; the bar fills the rest down to the baseline, leaving a gap the width of a letter space) over a solid bar, then the rest of the line
+const LOGO_THE=0.583,LOGO_BAR=0.369,LOGO_GAP=0.06; // measured off the logo artwork: THE cap, bar height, gap to the next word (x cap height)
 function logoParts(raw){const m=(raw||'').trim().match(/^(.*?)\bTHE\s+(?=\S*[a-z])(.*)$/s);return m?{pre:up(m[1]),post:up(m[2])}:null}
 function logoMeasure(P){ // ink layout at 100 px, ink starting at 0
   ctx.font=font(100);ctx.textAlign='left';const C=ctx.measureText('H').actualBoundingBoxAscent;
