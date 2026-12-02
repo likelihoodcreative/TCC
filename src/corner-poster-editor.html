@@ -65,7 +65,7 @@ label .v{float:right;color:#cfcfcf;font-variant-numeric:tabular-nums}
   </fieldset>
 
   <fieldset><legend>Top</legend>
-    <label>Kicker</label><input type="text" id="kicker">
+    <label>Kicker (optional, above the title)</label><input type="text" id="kicker">
     <label>Script title</label><input type="text" id="title">
     <label>Title size <span class="v" id="titleScaleV"></span></label><input type="range" id="titleScale" min="60" max="160" value="100">
     <label>Title position <span class="v" id="titleYV"></span></label><input type="range" id="titleY" min="-120" max="120" value="0">
@@ -161,8 +161,8 @@ const BORDER_SIZE=50,BORDER_SOFT=40;
 const greyHex=g=>{const v=Math.round(255*(1-g/100)).toString(16).padStart(2,'0');return '#'+v+v+v};
 const BGS=['#E9E4DA','#EB5E2D','#F999A3','#646FFC'];
 const INKS=['#070B1D','#0D0D0D','#2F0409'];
-const DEFAULTS={contrast:0,tone:'color',scanOn:true,scan:50,scanIdx:null,scanFlip:0,paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,kicker:"WHAT'S ON",title:'Wednesday',titleScale:100,titleY:0,swash:false,subtitle:'JUBEL',left:'£5\nPINTS',right:'ALL\nNIGHT',footer:'WEDNESDAYS',address:'44-48 Clapham High St,\nLondon SW4 7UR',bg:'#EB5E2D',bgMode:'1',bg2:'#F999A3',bg3:'#E9E4DA',ink:'#0D0D0D',logo:true,border:false,grey:27,film:true,exposure:0,grain:0,bw:false};
-const KEY='corner-poster-v5';
+const DEFAULTS={contrast:0,tone:'color',scanOn:true,scan:50,scanIdx:null,scanFlip:0,paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,kicker:'',title:'Wednesday',titleScale:100,titleY:0,swash:false,subtitle:'£5 JUBEL',left:'5PM\n11PM',right:'ALL\nNIGHT',footer:'EVERY WEEK',address:'44-48 Clapham High St,\nLondon SW4 7UR',bg:'#EB5E2D',bgMode:'1',bg2:'#F999A3',bg3:'#E9E4DA',ink:'#0D0D0D',logo:true,border:false,grey:27,film:true,exposure:0,grain:0,bw:false};
+const KEY='corner-poster-v6'; // v6: new layout (margins 90, full-width venue line)
 const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
 function loadDefaultPhoto(){const i=new Image();i.onload=()=>setPhoto(i);i.src=DEFAULT_PHOTO}
 let S=Object.assign({},DEFAULTS);
@@ -173,7 +173,8 @@ if(S.ink==='#2A2A2A')S.ink='#0D0D0D'; // off black is now RGB 13,13,13
 let img=null, pan={x:0,y:0}, zoom=1;
 
 const cv=document.getElementById('stage'),ctx=cv.getContext('2d');
-const BOX={x:303,y:486,w:474,h:379};
+const M=90; // margins all round (from the InDesign layout)
+const BOX={x:281,y:450,w:518,h:414};
 const $=id=>document.getElementById(id);
 
 // ---------- helpers ----------
@@ -234,25 +235,25 @@ function renderContent(forExport){
   ctx.fillStyle=S.ink;
   const up=s=>(s||'').toUpperCase();
 
-  // kicker
-  gothicFit(up(S.kicker),700,40,W/2,98,900);
+  // optional kicker on the top margin; the title steps down and shrinks a little to make room
+  const kick=up(S.kicker).trim(),kCap=30;
+  if(kick)gothicFit(kick,700,kCap,W/2,M+kCap,W-2*M);
 
-  // script title: fit width, capped by height
+  // script title: spans a little past the margins (954 px) by default; size and position sliders move it from there
   if(S.title){
-    // swash endings: everything but the final letter uses swash forms; the final letter stays plain for balance
-    const t=S.title,end=t.search(/\S\s*$/);
-    const runs=false?[[t.slice(0,end),SWASH],[t.slice(end),SCRIPT]]:[[t,SCRIPT]];
-    let tw=0,ta=0,td=0;
-    for(const [str,f] of runs){ctx.font='100px '+f;const m=ctx.measureText(str);tw+=m.width;ta=Math.max(ta,m.actualBoundingBoxAscent);td=Math.max(td,m.actualBoundingBoxDescent)}
-    ctx.font='100px '+SCRIPT;
+    const t=S.title;
+    ctx.font='100px '+SCRIPT;const m=ctx.measureText(t),tw=m.width,ta=m.actualBoundingBoxAscent,td=m.actualBoundingBoxDescent;
     const asc=ctx.measureText('W').actualBoundingBoxAscent||70;
-    const base=Math.min(1035/tw*100, 216/asc*100), k=S.titleScale/100, size=base*k;
-    // anchor on the word's vertical middle at default size, so the size slider grows/shrinks from there
-    const mid=(td-ta)/100*base/2; // offset of middle from baseline at base size
-    const baseline=317+mid-mid*k+(S.titleY||0);
-    ctx.save();ctx.textAlign='left';
-    let x=W/2-tw*size/100/2;
-    for(const [str,f] of runs){ctx.font=size+'px '+f;ctx.fillText(str,x,baseline);x+=ctx.measureText(str).width}
+    const fitK=kick?0.8:1;
+    ctx.font='100px '+SCRIPT;const inkW=m.actualBoundingBoxLeft+m.actualBoundingBoxRight;
+    const base=Math.min(956/inkW*100,225/asc*100)*fitK,k=S.titleScale/100,size=base*k;
+    // grow and shrink around the word's vertical middle
+    const mid=(td-ta)/100*base/2;
+    const baseline=284+(kick?kCap-4:0)+mid-mid*k+(S.titleY||0);
+    ctx.save();ctx.textAlign='left';ctx.font=size+'px '+SCRIPT;
+    // centre on the ink, not the advance (the script leans right)
+    const mm=ctx.measureText(t),il=-mm.actualBoundingBoxLeft,ir=mm.actualBoundingBoxRight;
+    ctx.fillText(t,552-(il+ir)/2,baseline); // ink centre at 552: the layout lets it hang a little past the right margin
     ctx.restore();
   }
 
@@ -260,7 +261,7 @@ function renderContent(forExport){
   // with the photo kept where it is (centred on the poster)
   const V=vstack();
   // subtitle
-  gothicFit(up(S.subtitle),700,V.subCap,W/2,V.subBase,980);
+  ctx.letterSpacing='1.5px';gothicFit(up(S.subtitle),700,V.subCap,W/2,V.subBase,W-2*M);ctx.letterSpacing='0px';
 
   // image box
   ctx.save();ctx.beginPath();ctx.rect(BOX.x,BOX.y,BOX.w,BOX.h);ctx.clip();
@@ -284,43 +285,45 @@ function renderContent(forExport){
   ctx.fillStyle=S.ink;
 
   // sides
-  sideBlock(up(S.left),153);
-  sideBlock(up(S.right),917);
+  sideBlock(up(S.left),M+(BOX.x-M)*0.45);
+  sideBlock(up(S.right),W-M-(W-M-BOX.x-BOX.w)*0.45);
 
   // footer
-  gothicFit(up(S.footer),700,V.footCap,W/2,V.footBase,980);
+  ctx.letterSpacing='1.5px';gothicFit(up(S.footer),700,V.footCap,W/2,V.footBase,W-2*M);ctx.letterSpacing='0px';
 
   // address, up to two lines
-  ctx.letterSpacing='0.6px';V.addr.forEach((l,i)=>gothicFit(l,300,V.addrCap,W/2,V.addrBase[i],900));ctx.letterSpacing='0px';
+  ctx.letterSpacing='2.5px';V.addr.forEach((l,i)=>gothicFit(l,400,V.addrCap,W/2,V.addrBase[i],W-2*M));ctx.letterSpacing='0px';
 
   // venue line, set as on the Dense Type poster: Alternate Gothic ATF 700, centred
-  if(S.logo)textC(VENUE,W/2,V.venueBase,V.venueFont);
+  if(S.logo){ctx.letterSpacing=V.venueLS+'px';ctx.font=V.venueFont;ctx.textAlign='left';ctx.fillText(VENUE,M-V.venueL,V.venueBase);ctx.letterSpacing='0px'}
 }
 function vstack(){
-  const subCap=67,footCap=74,addrCap=42,addrLead=addrCap*0.45,bottom=H-58; // bottom margin matches WHAT'S ON's top
+  // from the InDesign layout: £5 JUBEL and EVERY WEEK sit 36/40 px off the photo; THE CORNER, CLAPHAM
+  // fills the margins on the bottom margin; the address is centred between EVERY WEEK and the venue line
+  const subCap=71,footCap=71,addrCap=54,addrLead=20,venueCap=68,bottom=H-M;
   const addr=(S.address||'').toUpperCase().split('\n').map(l=>l.trim()).filter(Boolean).slice(0,2);
-  ctx.font='700 100px '+GOTHIC;const k=620/ctx.measureText(VENUE).width;
-  const venueFont='700 '+(100*k).toFixed(2)+'px '+GOTHIC;ctx.font=venueFont;const venueCap=ctx.measureText('H').actualBoundingBoxAscent;
+  // venue line: cap 68, letter-spaced to run margin to margin (ink edge to ink edge)
+  let venueFont=gothic(700,venueCap);ctx.font=venueFont;ctx.letterSpacing='0px';ctx.textAlign='left'; // bbox left depends on alignment
+  let mv=ctx.measureText(VENUE),ink=mv.actualBoundingBoxLeft+mv.actualBoundingBoxRight;
+  if(ink>W-2*M){venueFont=gothic(700,venueCap*(W-2*M)/ink);ctx.font=venueFont;mv=ctx.measureText(VENUE);ink=mv.actualBoundingBoxLeft+mv.actualBoundingBoxRight}
+  const venueLS=Math.max(0,(W-2*M-ink)/(VENUE.length-1)),venueL=mv.actualBoundingBoxLeft;
   const addrH=addr.length?addr.length*addrCap+(addr.length-1)*addrLead:0;
-  // JUBEL and WEDNESDAYS sit a fixed, tighter gap from the photo; THE CORNER, CLAPHAM sits on the
-  // bottom margin; the address is centred in the space between WEDNESDAYS and the venue line
-  const G=40, footBase=BOX.y+BOX.h+G+footCap;
-  const end=S.logo?bottom-venueCap:bottom; // top of the venue line, or the bottom margin without it
+  const footBase=BOX.y+BOX.h+40+footCap;
+  const end=S.logo?bottom-venueCap:bottom;
   const g2=Math.max(12,(end-footBase-addrH)/2);
   const addrBase=[];let y=footBase;
   if(addr.length){y+=g2+addrCap;addrBase.push(y);if(addr[1]){y+=addrLead+addrCap;addrBase.push(y)}}
-  y=bottom;
-  return{subCap,subBase:BOX.y-G,footCap,footBase,addr,addrCap,addrBase,venueFont,venueBase:y};
+  return{subCap,subBase:BOX.y-36,footCap,footBase,addr,addrCap,addrBase,venueFont,venueLS,venueL,venueBase:bottom};
 }
 function sideBlock(str,cx){
   const lines=str.split('\n').filter(l=>l.trim()!=='').slice(0,4);
   if(!lines.length)return;
-  const cap=37,lead=48;
-  let f=gothic(700,cap,GOTHIC_COND);
+  const cap=36,lead=52,maxW=BOX.x-M-24;
+  let f=gothic(700,cap);
   ctx.font=f;
   const widest=Math.max(...lines.map(l=>ctx.measureText(l).width));
-  if(widest>250)f=gothic(700,cap*250/widest,GOTHIC_COND);
-  const mid=(BOX.y+BOX.h/2)+4;
+  if(widest>maxW)f=gothic(700,cap*maxW/widest);
+  const mid=BOX.y+BOX.h/2;
   const top=mid-((lines.length-1)*lead)/2+cap/2;
   lines.forEach((l,i)=>textC(l,cx,top+i*lead,f));
 }

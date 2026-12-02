@@ -4,10 +4,10 @@
    "name": "Jubel Wednesdays",
    "fields": {
     "title": "Wednesday",
-    "subtitle": "Jubel",
-    "left": "£5\nPints",
+    "subtitle": "£5 Jubel",
+    "left": "5PM\n11PM",
     "right": "All\nNight",
-    "footer": "Wednesdays"
+    "footer": "Every Week"
    },
    "stops": [
     "#EB5E2D"
