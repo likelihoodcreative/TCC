@@ -80,7 +80,7 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
     <div class="hint">Click the frame to add a photo. Drag it to move, scroll over it to resize.</div>
     <label>Photo size <span class="v" id="zoomV">100%</span></label><input type="range" id="zoom" min="100" max="300" value="100">
     <label>Close crop zoom <span class="v" id="cropZoomV"></span></label><input type="range" id="cropZoom" min="1.2" max="5" step="0.1" value="2">
-    <label>Halftone <span class="v" id="htV"></span></label><input type="range" id="ht" min="0" max="100" value="50">
+    <label>Halftone <span class="v" id="htV"></span></label><input type="range" id="ht" min="0" max="100" value="100">
     <label class="check"><input type="checkbox" id="film"> Film look (Funsaver Ultramax 800)</label>
     <label>Colour</label>
     <div class="seg" id="tone"><button data-v="duo">Duotone</button><button data-v="bw">B&amp;W</button><button data-v="color">Colour</button><button data-v="map">Black / blue map</button></div>
@@ -134,13 +134,14 @@ const W=1080,H=1350,M=W*0.05,CW=W-2*M;
 const FONT='"alternate-gothic-atf", "Arial Narrow", sans-serif';
 const BGS=['#E9E4DA','#EB5E2D','#F999A3','#646FFC'];
 const INKS=['#070B1D','#0D0D0D','#2F0409'];
-const DEFAULTS={cropZoom:2,ht:50,paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,headline:'Saturday Nights',sub:'DJ from 9PM · Cocktails · Birthdays',date:'28 November',day:'Saturday',dateMode:'pick',dateISO:'2026-11-28',venue:'The Corner',corner:'The Corner, Clapham',footer:'44-48 Clapham High St, London SW4 7UR',
+const DEFAULTS={cropZoom:2,ht:100,paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,headline:'Saturday Nights',sub:'DJ from 9PM · Cocktails · Birthdays',date:'28 November',day:'Saturday',dateMode:'pick',dateISO:'2026-11-28',venue:'The Corner',corner:'The Corner, Clapham',footer:'44-48 Clapham High St, London SW4 7UR',
   bg:'#F999A3',bgMode:'1',bg2:'#EB5E2D',bg3:'#E9E4DA',ink:'#2F0409',tone:'duo',contrast:0,scanOn:true,scan:50,scanIdx:null,scanFlip:0,film:true,exposure:0,grain:0};
 const KEY='headliner-v1';
 const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
 function loadDefaultPhoto(){const i=new Image();i.onload=()=>setPhoto(i);i.src=DEFAULT_PHOTO}
 let S=Object.assign({},DEFAULTS);
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s)}catch(e){}
+if(!S.ht2){S.ht=DEFAULTS.ht;S.ht2=1} // halftone default moved to 100: move saved setups once
 for(const k in DEFAULTS)if(S[k]==null)S[k]=DEFAULTS[k];
 let img=null,pan={x:0,y:0},zoom=1,cropPan={x:0,y:0}; // cropPan: offset of the close crop from the main view's centre, in photo pixels
 const cv=document.getElementById('stage'),ctx=cv.getContext('2d');
@@ -197,7 +198,7 @@ const HM=36; // tighter margins, as on the reference
 function layout(){
   const head=up(S.headline),sub=up(S.sub),date=up(dateText()),ven=up(S.venue),corner=up(S.corner),foot=up(S.footer);
   const d=pickedDate(),day=up(d?DAYS[d.getDay()]:S.day).slice(0,3); // short day, stacked: SAT
-  const X0=HM,XW=W-2*HM,g=18,rule=5,band=48,bottom=150,L={},pos={};
+  const X0=HM,XW=W-2*HM,g=18,rule=5,band=48,bottom=178,L={},pos={};
   L.head=head&&fitLine(head,250,XW,X0);
   L.sub=sub&&fitLine(sub,320,XW,X0); // always runs margin to margin; the photo gives way
   // date row: the short day stacked letter over letter, then date + venue to the margin
@@ -307,8 +308,8 @@ function render(forExport){
   drawCrop(crop,B,forExport);
   // icons: alternating pint / cocktail, evenly spread
   {const I=L.icons,kinds=['pint','cocktail'],n=6;
-    // six icons, as large as the row allows: gaps of a third of an icon, edge to edge
-    const avg=(iconW('pint',100)+iconW('cocktail',100))/200,hW=I.w/(avg*(n+(n-1)/3)),h=Math.min(hW,I.h-10);
+    // six icons, as large as the row allows: gaps of a fifth of an icon, edge to edge
+    const avg=(iconW('pint',100)+iconW('cocktail',100))/200,hW=I.w/(avg*(n+(n-1)/5)),h=Math.min(hW,I.h-10);
     const ws=Array.from({length:n},(_,i)=>iconW(kinds[i%2],h)),gap=(I.w-ws.reduce((a,b)=>a+b,0))/(n-1);
     let x=I.x;ws.forEach((w,i)=>{drawIcon(kinds[i%2],x,I.y,h) /* tops line up with the crop photo */;x+=w+gap})}
   if(L.corner)put(L.corner,pos.bottom.y+pos.bottom.h);
@@ -409,7 +410,7 @@ $('exposure').addEventListener('input',e=>{S.exposure=+e.target.value;syncUI();p
 $('grain').addEventListener('input',e=>{S.grain=+e.target.value;syncUI();render();save()});
 function setZoom(z){zoom=Math.max(1,Math.min(3,z));$('zoom').value=Math.round(zoom*100);$('zoomV').textContent=Math.round(zoom*100)+'%';render()}
 $('zoom').addEventListener('input',e=>setZoom(e.target.value/100));
-$('resetPhoto').onclick=()=>{S.tone=DEFAULTS.tone;S.contrast=0;S.film=DEFAULTS.film;S.exposure=0;S.grain=DEFAULTS.grain;pan={x:0,y:0};syncUI();setZoom(1);processPhoto();save()};
+$('resetPhoto').onclick=()=>{S.tone=DEFAULTS.tone;S.contrast=0;S.film=DEFAULTS.film;S.exposure=0;S.grain=DEFAULTS.grain;S.ht=DEFAULTS.ht;S.cropZoom=DEFAULTS.cropZoom;pan={x:0,y:0};syncUI();setZoom(1);processPhoto();save()};
 function loadFile(f){if(!f||!f.type.startsWith('image/'))return;const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>setPhoto(i);i.src=r.result};r.readAsDataURL(f)}
 $('pick').onclick=()=>$('file').click();
 $('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''};
