@@ -190,22 +190,31 @@ const put=(o,y,align)=>{ctx.font=font(o.s);ctx.textAlign=align||'left';ctx.fillS
 function m100(t,w=800){ctx.font=font(100,w);ctx.textAlign='left';const m=ctx.measureText(t),c=ctx.measureText('H');return{l:m.actualBoundingBoxLeft/100,r:m.actualBoundingBoxRight/100,adv:m.width/100,cap:c.actualBoundingBoxAscent/100}}
 function fitLine(t,maxCap,maxW=CW,x0=M){const m=m100(t);let s=maxW/(m.l+m.r);if(s*m.cap>maxCap)s=maxCap/m.cap;const w=(m.l+m.r)*s;return{t,s,cap:s*m.cap,x:x0+(maxW-w)/2+m.l*s,w}}
 // a row of words with icons between (or either side), fitted to the width
-function iconRow(words,icons,maxCap,iconK){ // icons: kinds placed between words (between=true) or around
+function iconRow(words,icons,maxCap,iconK,cw=CW,around=false){ // icons: kinds placed between words (between=true) or around
   const ms=words.map(w=>m100(w)),cap=ms[0].cap,gapU=0.32;
   const unit=(ws,s)=>ws.reduce((a,m)=>a+(m.l+m.r)*s,0);
   // total width at size s
-  const tot=s=>{let w=unit(ms,s);icons.forEach(k=>{w+=iconW(k,cap*s*iconK)+2*gapU*cap*s});return w};
-  let s=CW/tot(1);if(s*cap>maxCap)s=maxCap/cap;
+  const tot=s=>{let w=unit(ms,s);icons.forEach(k=>{w+=iconW(k,cap*s*iconK)+2*gapU*cap*s});return around?w-2*gapU*cap*s:w}; // icons either side: no gap outside them
+  let s=cw/tot(1);if(s*cap>maxCap)s=maxCap/cap;
   return{ms,s,cap:cap*s,ih:cap*s*iconK,gap:gapU*cap*s,w:tot(s)};
 }
 function layout(){
+  // every line runs margin to margin; the photo takes what height is left. Only if that leaves the photo
+  // shorter than MINP does the type come down (all lines together) to keep a usable photo.
+  let t=1,o;
+  for(let i=0;i<40;i++){o=layoutAt(t);if(o.box.h>=MINP)break;t*=0.97}
+  return o;
+}
+const MINP=260;
+function layoutAt(t){
   const l1=up(S.l1),l2=up(S.l2),date=up(dateText()),name=up(S.name),foot=up(S.footer);
   const d=pickedDate(),day=up(d?DAYS[d.getDay()]:S.day);
-  const L={},pos={},g=22;
-  L.l1=l1&&fitLine(l1,130);L.l2=l2&&fitLine(l2,250);
-  L.days=day&&{words:[day,day,day,day],icons:['pint','cocktail','pint'],R:iconRow([day,day,day,day],['pint','cocktail','pint'],44,1)};
-  L.date=date&&{words:[date],R:iconRow([date],['pint','cocktail'],150,1)};
-  L.name=name&&fitLine(name,210);L.foot=foot&&fitLine(foot,22);
+  const L={},pos={},g=22,CWt=CW*t;
+  const line=x=>{const f=fitLine(x,1e9,CWt,M+(CW-CWt)/2);return f};
+  L.l1=l1&&line(l1);L.l2=l2&&line(l2);
+  L.days=day&&{words:[day,day,day,day],icons:['pint','cocktail','pint'],R:iconRow([day,day,day,day],['pint','cocktail','pint'],1e9,1,CWt)};
+  L.date=date&&{words:[date],R:iconRow([date],['pint','cocktail'],1e9,1,CWt,true)};
+  L.name=name&&line(name);L.foot=foot&&line(foot);
   let y=M;
   if(L.l1){y+=L.l1.cap;pos.l1=y;y+=L.l1.cap*0.22}
   if(L.l2){y+=L.l2.cap;pos.l2=y;y+=g}
@@ -214,16 +223,15 @@ function layout(){
   if(L.foot){pos.foot=yb;yb-=L.foot.cap+g}
   if(L.name){pos.name=yb;yb-=L.name.cap+L.name.cap*0.18}
   if(L.date){pos.date=yb;yb-=L.date.R.cap+g*1.4}
-  const box={x:M,y:top,w:CW,h:Math.max(120,yb-top)};
+  const box={x:M,y:top,w:CW,h:Math.max(120,yb-top)};box.h=yb-top<120?120:yb-top;
   return{L,pos,box};
 }
-
 // ---------- render ----------
 function drawRow(R,words,between,around,y){
   let x=(W-R.w)/2;
   const word=(i)=>{const m=R.ms[i];ctx.font=font(R.s);ctx.textAlign='left';ctx.fillStyle=S.ink;ctx.fillText(words[i],x+m.l*R.s,y);x+=(m.l+m.r)*R.s};
   const icon=(k)=>{x+=R.gap;drawIcon(k,x,y-R.ih,R.ih);/* icon = cap height, on the baseline */x+=iconW(k,R.ih)+R.gap};
-  if(around){icon(around[0]);word(0);icon(around[1]);return}
+  if(around){x-=R.gap;icon(around[0]);word(0);icon(around[1]);return} // flush to the margins
   words.forEach((w,i)=>{word(i);if(i<between.length)icon(between[i])});
 }
 function render(forExport){
