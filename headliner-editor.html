@@ -225,8 +225,21 @@ function layout(){
 // ---------- close crop: 2x the main photo's scale, its own pan, light halftone screen ----------
 // close crop: always a duotone of the page colour behind it (lights) and the ink (darks),
 // built as a grey image (photo, then the halftone screen in black), then mapped ink -> page colour
+// the crop's own source: the photo through the default duotone settings (film on, no exposure or contrast change),
+// so it stays the same whatever tone and sliders the main photo uses. Built once per photo.
+function cropSource(){
+  if(cropSource.d===srcData)return cropSource.c;
+  const keep=S.contrast;S.contrast=0;const lut=buildLUT(true,0.5,'duo');S.contrast=keep;lutKey=null; // don't leave the main photo's cache pointing at this
+  const N=LUT_N,M=N-1,o=new ImageData(srcData.width,srcData.height),a=srcData.data,b=o.data;
+  for(let i=0;i<a.length;i+=4){ // duo LUT is grey, so one channel is enough
+    const r=a[i]/255*M,g=a[i+1]/255*M,bl=a[i+2]/255*M,r0=r|0,g0=g|0,b0=bl|0,r1=Math.min(M,r0+1),g1=Math.min(M,g0+1),b1=Math.min(M,b0+1),fr=r-r0,fg=g-g0,fb=bl-b0;
+    const L=(x,y,z)=>lut[((x*N+y)*N+z)*3],lx=(y,z)=>L(r0,y,z)*(1-fr)+L(r1,y,z)*fr;
+    b[i]=b[i+1]=b[i+2]=((lx(g0,b0)*(1-fg)+lx(g1,b0)*fg)*(1-fb)+(lx(g0,b1)*(1-fg)+lx(g1,b1)*fg)*fb)*255;b[i+3]=255}
+  const c=cropSource.c||(cropSource.c=document.createElement('canvas'));c.width=o.width;c.height=o.height;c.getContext('2d').putImageData(o,0,0);
+  cropSource.d=srcData;return c}
 function drawCrop(C,B,forExport){
-  if(!(img&&proc))return;
+  if(!(img&&srcData))return;
+  const proc=cropSource();
   const x0=Math.round(C.x),y0=Math.round(C.y),w=Math.round(C.w),h=Math.round(C.h),oc=drawCrop.c||(drawCrop.c=document.createElement('canvas'));
   oc.width=w;oc.height=h;const o=oc.getContext('2d');
   o.fillStyle='#fff';o.fillRect(0,0,w,h);
