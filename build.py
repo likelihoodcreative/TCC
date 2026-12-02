@@ -8,6 +8,7 @@ photo_js = (R / 'src/photo.js').read_text()
 paper_js = (R / 'src/paper.js').read_text()
 scan_js = (R / 'src/scanner.js').read_text()
 colour_js = (R / 'src/colours.js').read_text()
+logothe_js = (R / 'src/logothe.js').read_text()
 import json as _json
 _presets = _json.loads((R / 'src/presets.json').read_text())
 _pjs = (R / 'src/presets.js').read_text()
@@ -23,7 +24,7 @@ MAP = {
  'index.html': {'THC':'images/thumb-corner.jpg','THD':'images/thumb-dense.jpg','THS':'images/thumb-show.jpg','THL':'images/thumb-logo.jpg','THH':'images/thumb-headliner.jpg','THN':'images/thumb-club.jpg','THP':'images/thumb-studio.jpg'},
 }
 for name, m in MAP.items():
-    s = (R / 'src' / name).read_text().replace('__PHOTOJS__', photo_js).replace('__PAPERJS__', paper_js).replace('__SCANJS__', scan_js).replace('__COLOURJS__', colour_js).replace('__PRESETJS_CORNER__', preset_js['corner']).replace('__PRESETJS_DENSE__', preset_js['dense']).replace('__PRESETJS_SHOW__', preset_js['show']).replace('__PRESETJS_HEAD__', preset_js['head']).replace('__PRESETJS_CLUB__', preset_js['club'])
+    s = (R / 'src' / name).read_text().replace('__PHOTOJS__', photo_js).replace('__PAPERJS__', paper_js).replace('__SCANJS__', scan_js).replace('__COLOURJS__', colour_js).replace('__LOGOTHEJS__', logothe_js).replace('__PRESETJS_CORNER__', preset_js['corner']).replace('__PRESETJS_DENSE__', preset_js['dense']).replace('__PRESETJS_SHOW__', preset_js['show']).replace('__PRESETJS_HEAD__', preset_js['head']).replace('__PRESETJS_CLUB__', preset_js['club'])
     for k, p in m.items(): s = s.replace(f'__{k}__', b64(p))
     s = s.replace('__PICOJS__', (A / 'vendor/pico.js').read_text())
     s = s.replace('__JSZIP__', (A / 'vendor/jszip.min.js').read_text())

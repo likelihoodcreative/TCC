@@ -130,6 +130,7 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
 <main><canvas id="stage" width="1080" height="1350"></canvas></main>
 </div>
 
+<script>__LOGOTHEJS__</script>
 <script>
 {
 const W=1080,H=1350;
@@ -150,7 +151,7 @@ if(S.ink==='#2A2A2A')S.ink='#0D0D0D'; // off black is now RGB 13,13,13
 let img=null,pan={x:0,y:0},zoom=1;
 const cv=document.getElementById('stage'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
-const up=s=>(s||'').toUpperCase().trim();
+const up=s=>markThe(s).toUpperCase().trim();
 
 // ---------- type helpers ----------
 // Alternate Gothic ATF Bold (Adobe Fonts kit)

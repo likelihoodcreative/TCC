@@ -151,6 +151,7 @@ label .v{float:right;color:#cfcfcf;font-variant-numeric:tabular-nums}
 </main>
 </div>
 
+<script>__LOGOTHEJS__</script>
 <script>
 const W=1080,H=1350;
 const GOTHIC='"alternate-gothic-atf", "Arial Narrow", sans-serif';
@@ -243,7 +244,7 @@ function render(forExport){
 }
 function renderContent(forExport){
   ctx.fillStyle=S.ink;
-  const up=s=>(s||'').toUpperCase();
+  const up=s=>markThe(s).toUpperCase();
 
   // optional kicker on the top margin; the title steps down and shrinks a little to make room
   const kick=up(S.kicker).trim(),kCap=30;
@@ -311,7 +312,7 @@ function vstack(){
   // from the InDesign layout: £5 JUBEL and EVERY WEEK sit 36/40 px off the photo; THE CORNER, CLAPHAM
   // fills the margins on the bottom margin; the address is centred between EVERY WEEK and the venue line
   const subCap=74,footCap=74,addrCap=55,addrLead=17,venueCap=74,bottom=H-M;
-  const addr=(S.address||'').toUpperCase().split('\n').map(l=>l.trim()).filter(Boolean).slice(0,2);
+  const addr=markThe(S.address).toUpperCase().split('\n').map(l=>l.trim()).filter(Boolean).slice(0,2);
   // venue line: cap 68, letter-spaced to run margin to margin (ink edge to ink edge)
   let venueFont=gothic(700,venueCap);ctx.font=venueFont;ctx.letterSpacing='0px';ctx.textAlign='left'; // bbox left depends on alignment
   let mv=ctx.measureText(VENUE),ink=mv.actualBoundingBoxLeft+mv.actualBoundingBoxRight;
