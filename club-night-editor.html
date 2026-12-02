@@ -61,6 +61,7 @@ main{display:flex;align-items:center;justify-content:center;padding:28px;overflo
   <fieldset><legend>Text</legend>
     <label>Top line</label><input type="text" id="l1">
     <label>Big line</label><input type="text" id="l2">
+    <p class="hint">Type THE in capitals and the next word in small letters (THE Corner) for a small underlined THE, like the logo. Works on any line.</p>
     <label>Date</label>
     <div class="seg" id="dateMode"><button data-v="pick">Pick a date</button><button data-v="text">Type text</button></div>
     <input type="date" id="dateCal" style="margin-top:6px;width:100%;background:#111;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:8px 10px;font:inherit;color-scheme:dark">
@@ -184,7 +185,27 @@ function paintBg(){
 function finish(){
   if(S.paper){Paper.displace(ctx,W,H,S.paperSeed,S.paperWarp/25,()=>render());Paper.apply(ctx,W,H,S.paperSeed,Math.min(1,S.paperAmt/100*[1,1.5,2][(S.paperLvl||1)-1]),()=>render())}
   scanDraw()}
-const put=(o,y,align)=>{ctx.font=font(o.s);ctx.textAlign=align||'left';ctx.fillStyle=o.col||S.ink;ctx.fillText(o.t,o.x,y)};
+// "THE Corner" typed with THE in capitals and the next word not: set like the logo, a small THE
+// (55% of the cap height, top-aligned) over a solid bar, then the rest of the line
+const LOGO_THE=0.55,LOGO_BAR=0.25,LOGO_GAP=0.14;
+function logoParts(raw){const m=(raw||'').trim().match(/^(.*?)\bTHE\s+(?=\S*[a-z])(.*)$/s);return m?{pre:up(m[1]),post:up(m[2])}:null}
+function logoMeasure(P){ // ink layout at 100 px, ink starting at 0
+  ctx.font=font(100);ctx.textAlign='left';const C=ctx.measureText('H').actualBoundingBoxAscent;
+  let x=0,preL=0;
+  if(P.pre){const m=ctx.measureText(P.pre);preL=m.actualBoundingBoxLeft;x=preL+ctx.measureText(P.pre+' ').width}
+  ctx.font=font(100*LOGO_THE);const t=ctx.measureText('THE'),theX=x,theW=t.actualBoundingBoxLeft+t.actualBoundingBoxRight,theL=t.actualBoundingBoxLeft;
+  x+=theW;let postX=x,postL=0;
+  if(P.post){ctx.font=font(100);const m=ctx.measureText(P.post);postX=x+LOGO_GAP*C;postL=m.actualBoundingBoxLeft;x=postX+m.actualBoundingBoxLeft+m.actualBoundingBoxRight}
+  return{C,w:x,preL,theX,theW,theL,postX,postL}}
+function fitLogo(P,maxCap,maxW,x0){const m=logoMeasure(P);let s=maxW/m.w;if(s*m.C>maxCap)s=maxCap/m.C; /* s: font size / 100 */const w=m.w*s;
+  return{logo:P,m,s,cap:m.C*s,x:x0+(maxW-w)/2,w}}
+function putLogo(o,y){const {m,s}=o,P=o.logo,C=m.C*s;ctx.fillStyle=o.col||S.ink;ctx.textAlign='left';
+  if(P.pre){ctx.font=font(100*s);ctx.fillText(P.pre,o.x+m.preL*s,y)}
+  const tx=o.x+m.theX*s,tw=m.theW*s;
+  ctx.font=font(100*s*LOGO_THE);ctx.fillText('THE',tx+m.theL*s,y-C+C*LOGO_THE); // top-aligned with the cap height
+  ctx.fillRect(tx,y-C*LOGO_BAR,tw,C*LOGO_BAR); // the bar, sitting on the baseline
+  if(P.post){ctx.font=font(100*s);ctx.fillText(P.post,o.x+m.postX*s+m.postL*s,y)}}
+const put=(o,y,align)=>{if(o.logo)return putLogo(o,y);ctx.font=font(o.s);ctx.textAlign=align||'left';ctx.fillStyle=o.col||S.ink;ctx.fillText(o.t,o.x,y)};
 
 // ---------- layout ----------
 function m100(t,w=800){ctx.font=font(100,w);ctx.textAlign='left';const m=ctx.measureText(t),c=ctx.measureText('H');return{l:m.actualBoundingBoxLeft/100,r:m.actualBoundingBoxRight/100,adv:m.width/100,cap:c.actualBoundingBoxAscent/100}}
@@ -210,14 +231,14 @@ function layoutAt(t){
   const l1=up(S.l1),l2=up(S.l2),date=up(dateText()),name=up(S.name),foot=up(S.footer);
   const d=pickedDate(),day=up(d?DAYS[d.getDay()]:S.day);
   const L={},pos={},g=22,CWt=CW*t;
-  const line=x=>{const f=fitLine(x,1e9,CWt,M+(CW-CWt)/2);return f};
-  L.l1=l1&&line(l1);L.l2=l2&&line(l2);
+  const line=(x,raw,cap=1e9)=>{const P=logoParts(raw);return P?fitLogo(P,cap,CWt,M+(CW-CWt)/2):fitLine(x,cap,CWt,M+(CW-CWt)/2)};
+  L.l1=l1&&line(l1,S.l1);L.l2=l2&&line(l2,S.l2);
   // the top line stays clearly smaller than the big line: past 60% of its cap height it narrows (centred)
   // instead of filling the width, and the photo takes the height saved
-  if(L.l1&&L.l2&&L.l1.cap>L.l2.cap*TOP_MAX)L.l1=fitLine(l1,L.l2.cap*TOP_MAX,CWt,M+(CW-CWt)/2);
+  if(L.l1&&L.l2&&L.l1.cap>L.l2.cap*TOP_MAX)L.l1=line(l1,S.l1,L.l2.cap*TOP_MAX);
   L.days=day&&{words:[day,day,day,day],icons:['pint','cocktail','pint'],R:iconRow([day,day,day,day],['pint','cocktail','pint'],1e9,1,CWt)};
   L.date=date&&{words:[date],R:iconRow([date],['pint','cocktail'],1e9,1,CWt,true)};
-  L.name=name&&line(name);L.foot=foot&&line(foot);
+  L.name=name&&line(name,S.name);L.foot=foot&&line(foot,S.footer);
   let y=M;
   if(L.l1){y+=L.l1.cap;pos.l1=y;y+=L.l1.cap*0.22}
   if(L.l2){y+=L.l2.cap;pos.l2=y;y+=g}
