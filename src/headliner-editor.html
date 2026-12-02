@@ -314,7 +314,7 @@ function findFace(){
   if(!dets.length)return null;
   // the biggest confident face; nudged up a touch so the eyes sit in the middle of the frame
   dets.sort((a,b)=>b[2]*Math.min(1,b[3]/200)-a[2]*Math.min(1,a[3]/200));
-  const [r,c0,size]=dets[0];return{x:c0/k,y:(r-size*0.08)/k};
+  const [r,c0,size]=dets[0];return{x:c0/k,y:(r+size*0.28)/k}; /* centre on the mouth, not the eyes */
 }
 {const base=setPhoto;setPhoto=function(i){cropPan={x:0,y:0};base(i);cropFace=findFace();render()}} // new photo: crop finds a face, else starts centred
 // ---------- paper ----------
