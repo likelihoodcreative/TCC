@@ -201,9 +201,18 @@ function layout(){
   L.head=head&&fitLine(head,250,XW,X0);
   L.sub=sub&&fitLine(sub,320,XW,X0); // always runs margin to margin; the photo gives way
   // date row: the short day stacked letter over letter, then date + venue to the margin
-  const row=date+(ven?' - '+ven:''),colW=day?24:0,rowX=X0+colW+(day?12:0);
-  L.row=row&&fitLine(row,ven?92:165,XW-colW-(day?12:0),rowX); // no venue after the date: the date grows and the photo gives way
-  if(L.row)L.row.x=rowX+m100(row).l*L.row.s; // ranged left after the day column
+  const row=date+(ven?' - '+ven:'');
+  // day column: its ink width follows the row's cap height, and the gap after it matches the row's first word space
+  // (the ink gap between "17" and "D"), so a few passes settle the fit
+  const ink=t=>{const m=m100(t);return m.l+m.r},ws=row.split(' ').filter(Boolean);
+  const gap100=ws.length>1?ink(ws[0]+' '+ws[1][0])-ink(ws[0])-ink(ws[1][0]):0.25;
+  const dayW=cap=>{if(!day)return 0;const n=[...day].length,cs=cap*(1-0.08*(n-1))/n,k=cs/m100('H').cap;return Math.max(...[...day].map(c=>ink(c)*k))};
+  let colW=0,dg=0,rowX=X0;
+  for(let i=0;i<4&&row;i++){
+    L.row=fitLine(row,ven?92:165,XW-colW-dg,X0+colW+dg); // no venue after the date: the date grows and the photo gives way
+    colW=dayW(L.row.cap);dg=day?gap100*L.row.s:0}
+  rowX=X0+colW+dg;
+  if(row){L.row=fitLine(row,ven?92:165,XW-colW-dg,rowX);L.row.x=rowX+m100(row).l*L.row.s} // ranged left after the day column
   L.day=day;L.colW=colW;
   // icons + corner block share the right side of the bottom area; the crop photo sits left
   const cropW=Math.round(XW*0.44),rx=X0+cropW+20,rw=XW-cropW-20;
@@ -290,8 +299,9 @@ function render(forExport){
     put(L.row,pos.row);
     if(L.day){ // short day, one letter per line, filling the row's cap height (no rules)
       const top=pos.rowTop,h=L.row.cap,letters=[...L.day],gap=h*0.08,cs=(h-gap*(letters.length-1))/letters.length;
-      ctx.fillStyle=S.ink;ctx.font=font(cs/m100('H').cap,800);ctx.textAlign='center';
-      letters.forEach((c,i)=>ctx.fillText(c,HM+L.colW/2,top+(cs+gap)*i+cs));
+      ctx.fillStyle=S.ink;ctx.font=font(cs/m100('H').cap,800);ctx.textAlign='left';
+      letters.forEach((c,i)=>{const m=ctx.measureText(c),iw=m.actualBoundingBoxLeft+m.actualBoundingBoxRight;
+        ctx.fillText(c,HM+(L.colW-iw)/2+m.actualBoundingBoxLeft,top+(cs+gap)*i+cs)}); // ink centred in the column
     }
   }
   drawCrop(crop,B,forExport);
