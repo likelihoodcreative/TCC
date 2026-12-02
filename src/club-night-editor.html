@@ -205,13 +205,16 @@ function layout(){
   for(let i=0;i<40;i++){o=layoutAt(t);if(o.box.h>=MINP)break;t*=0.97}
   return o;
 }
-const MINP=260;
+const MINP=260,TOP_MAX=0.6;
 function layoutAt(t){
   const l1=up(S.l1),l2=up(S.l2),date=up(dateText()),name=up(S.name),foot=up(S.footer);
   const d=pickedDate(),day=up(d?DAYS[d.getDay()]:S.day);
   const L={},pos={},g=22,CWt=CW*t;
   const line=x=>{const f=fitLine(x,1e9,CWt,M+(CW-CWt)/2);return f};
   L.l1=l1&&line(l1);L.l2=l2&&line(l2);
+  // the top line stays clearly smaller than the big line: past 60% of its cap height it narrows (centred)
+  // instead of filling the width, and the photo takes the height saved
+  if(L.l1&&L.l2&&L.l1.cap>L.l2.cap*TOP_MAX)L.l1=fitLine(l1,L.l2.cap*TOP_MAX,CWt,M+(CW-CWt)/2);
   L.days=day&&{words:[day,day,day,day],icons:['pint','cocktail','pint'],R:iconRow([day,day,day,day],['pint','cocktail','pint'],1e9,1,CWt)};
   L.date=date&&{words:[date],R:iconRow([date],['pint','cocktail'],1e9,1,CWt,true)};
   L.name=name&&line(name);L.foot=foot&&line(foot);
