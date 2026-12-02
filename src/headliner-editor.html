@@ -279,7 +279,7 @@ function render(forExport){
   }
   drawCrop(crop,B,forExport);
   // icons: alternating pint / cocktail, evenly spread
-  {const I=L.icons,n=6,h=Math.min(I.h*0.7,70);const kinds=['pint','cocktail'];
+  {const I=L.icons,n=6,h=L.corner?L.corner.cap:Math.min(I.h*0.7,70);/* same height as the text beside them */const kinds=['pint','cocktail'];
     const ws=Array.from({length:n},(_,i)=>iconW(kinds[i%2],h)),gap=(I.w-ws.reduce((a,b)=>a+b,0))/(n-1);
     let x=I.x;ws.forEach((w,i)=>{drawIcon(kinds[i%2],x,I.y+(I.h-h)/2,h);x+=w+gap})}
   if(L.corner)put(L.corner,pos.bottom.y+pos.bottom.h);

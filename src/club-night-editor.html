@@ -204,8 +204,8 @@ function layout(){
   const d=pickedDate(),day=up(d?DAYS[d.getDay()]:S.day);
   const L={},pos={},g=22;
   L.l1=l1&&fitLine(l1,130);L.l2=l2&&fitLine(l2,250);
-  L.days=day&&{words:[day,day,day,day],icons:['pint','cocktail','pint'],R:iconRow([day,day,day,day],['pint','cocktail','pint'],44,0.9)};
-  L.date=date&&{words:[date],R:iconRow([date],['pint','cocktail'],150,0.55)};
+  L.days=day&&{words:[day,day,day,day],icons:['pint','cocktail','pint'],R:iconRow([day,day,day,day],['pint','cocktail','pint'],44,1)};
+  L.date=date&&{words:[date],R:iconRow([date],['pint','cocktail'],150,1)};
   L.name=name&&fitLine(name,210);L.foot=foot&&fitLine(foot,22);
   let y=M;
   if(L.l1){y+=L.l1.cap;pos.l1=y;y+=L.l1.cap*0.22}
@@ -223,7 +223,7 @@ function layout(){
 function drawRow(R,words,between,around,y){
   let x=(W-R.w)/2;
   const word=(i)=>{const m=R.ms[i];ctx.font=font(R.s);ctx.textAlign='left';ctx.fillStyle=S.ink;ctx.fillText(words[i],x+m.l*R.s,y);x+=(m.l+m.r)*R.s};
-  const icon=(k)=>{x+=R.gap;drawIcon(k,x,y-R.cap/2-R.ih/2,R.ih);x+=iconW(k,R.ih)+R.gap};
+  const icon=(k)=>{x+=R.gap;drawIcon(k,x,y-R.ih,R.ih);/* icon = cap height, on the baseline */x+=iconW(k,R.ih)+R.gap};
   if(around){icon(around[0]);word(0);icon(around[1]);return}
   words.forEach((w,i)=>{word(i);if(i<between.length)icon(between[i])});
 }
