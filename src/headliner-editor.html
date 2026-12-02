@@ -200,7 +200,7 @@ function layout(){
   const d=pickedDate(),day=up(d?DAYS[d.getDay()]:S.day).slice(0,3); // short day, stacked: SAT
   const X0=HM,XW=W-2*HM,g=18,rule=5,band=48,bottom=150,L={},pos={};
   L.head=head&&fitLine(head,250,XW,X0);
-  L.sub=sub&&fitLine(sub,66,XW,X0);
+  L.sub=sub&&fitLine(sub,320,XW,X0); // always runs margin to margin; the photo gives way
   // date row: the short day stacked letter over letter, then date + venue to the margin
   const row=date+(ven?' - '+ven:''),colW=day?24:0,rowX=X0+colW+(day?12:0);
   L.row=row&&fitLine(row,ven?92:165,XW-colW-(day?12:0),rowX); // no venue after the date: the date grows and the photo gives way
