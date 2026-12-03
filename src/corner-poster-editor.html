@@ -120,8 +120,6 @@ label .v{float:right;color:#cfcfcf;font-variant-numeric:tabular-nums}
     <label class="check"><input type="checkbox" id="border"> Blurred border</label>
     <label>Border colour</label>
     <div class="swatches" id="borderSw"></div>
-    <div id="greyW"><label>Grey <span class="v" id="greyV"></span></label>
-    <input type="range" id="grey" min="0" max="100" value="27" class="greyRange"></div>
   </fieldset>
 
   <fieldset id="scanFs"><legend>Scanner</legend>
@@ -221,7 +219,7 @@ function bgFill(c){ // solid colour or top-to-bottom gradient
 let panelCv=null;
 function drawBackground(){
   if(!S.border){ctx.fillStyle=bgFill(ctx);ctx.fillRect(0,0,W,H);return}
-  ctx.fillStyle=S.borderCol||greyHex(S.grey);ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=S.borderCol||PAL_INK[0];ctx.fillRect(0,0,W,H);
   const i=BORDER_SIZE,r=Math.min(60,i*0.6),blur=BORDER_SOFT*1.2,off=W*4;
   // soft panel: blur a white shape via shadow (works in every browser, unlike ctx.filter),
   // then paint the background colour or gradient into it
@@ -484,14 +482,13 @@ __PRESETJS_CORNER__
 // ---------- UI ----------
 const fields=['kicker','title','subtitle','left','right','footer','address'];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function borderUI(){$('border').checked=S.border;$('grey').value=S.grey;$('greyV').textContent=S.grey+'%';
-  // brand colours, or grey from the slider
+function borderUI(){$('border').checked=S.border;
+  // brand colours only
+  const list=[...PAL_BG,...PAL_INK];if(!list.includes(S.borderCol))S.borderCol=PAL_INK[0];
   const el=$('borderSw');el.innerHTML='';
-  [null,...PAL_BG,...PAL_INK].forEach(c=>{const b=document.createElement('button');b.type='button';
-    b.className='sw'+((S.borderCol||null)===c?' on':'');b.title=c||'Grey (slider)';
-    b.style.background=c||'linear-gradient(90deg,#fff,#000)';
-    b.onclick=()=>{S.borderCol=c;borderUI();render();save()};el.appendChild(b)});
-  $('greyW').style.display=S.borderCol?'none':''}
+  list.forEach(c=>{const b=document.createElement('button');b.type='button';
+    b.className='sw'+(S.borderCol===c?' on':'');b.title=c;b.style.background=c;
+    b.onclick=()=>{S.borderCol=c;borderUI();render();save()};el.appendChild(b)})}
 function photoUI(){$('film').checked=S.film;document.querySelectorAll('#tone button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.tone||'color')));$('exposure').value=S.exposure;$('grain').value=S.grain;
   $('exposureV').textContent=(S.exposure>0?'+':'')+(S.exposure/100).toFixed(2);$('grainV').textContent=S.grain}
 function syncUI(){creamRule();paperUI();scanUI();
@@ -513,7 +510,6 @@ $('logo').addEventListener('change',e=>{S.logo=e.target.checked;render();save()}
 function setZoom(z){zoom=Math.max(0.5,Math.min(3,z));$('zoom').value=Math.round(zoom*100);$('zoomV').textContent=Math.round(zoom*100)+'%';render()}
 $('zoom').addEventListener('input',e=>setZoom(e.target.value/100));
 $('border').addEventListener('change',e=>{S.border=e.target.checked;render();save()});
-$('grey').addEventListener('input',e=>{S.grey=+e.target.value;borderUI();render();save()});
 document.querySelectorAll('#tone button').forEach(b=>b.onclick=()=>{S.tone=b.dataset.v;photoUI();processPhoto();save()});
 $('film').addEventListener('change',e=>{S.film=e.target.checked;processPhoto();save()});
 $('exposure').addEventListener('input',e=>{S.exposure=+e.target.value;photoUI();processPhoto();save()});
