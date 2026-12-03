@@ -74,6 +74,8 @@ label .v{float:right;color:#cfcfcf;font-variant-numeric:tabular-nums}
   <fieldset><legend>Script</legend>
     <label>Script word</label><input type="text" id="title">
     <label>Script colour</label><div class="swatches" id="scriptSw"></div>
+    <label>Left / right <span class="v" id="scriptXV"></span></label><input type="range" id="scriptX" min="-10" max="10" step="0.5" value="0">
+    <label>Up / down <span class="v" id="scriptYV"></span></label><input type="range" id="scriptY" min="-10" max="10" step="0.5" value="0">
     <div class="hint">Repeats down the poster as many times as fit, always just wider than the page. Only colours the text stays readable on are offered.</div>
   </fieldset>
 
@@ -171,7 +173,7 @@ function creamRule(){ // swap cream out of a solid / 2-colour background
   if(S.bgMode==='2'&&isCream(S.bg2))S.bg2=other(S.bg);
 }
 const INKS=['#070B1D','#0D0D0D','#2F0409'];
-const DEFAULTS={contrast:0,tone:'color',scanOn:true,scan:50,scanIdx:null,scanFlip:0,paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,title:'Weekends',top1:"Everything's better IRL",top2:'Open late Fri. Sat.',address:'44-48 Clapham High St, London SW4',script:'#F999A3',bg:'#EB5E2D',bgMode:'1',bg2:'#F999A3',bg3:'#E9E4DA',ink:'#0D0D0D',logo:true,border:false,grey:27,film:true,exposure:0,grain:0,bw:false};
+const DEFAULTS={contrast:0,tone:'color',scanOn:true,scan:50,scanIdx:null,scanFlip:0,paper:false,paperLvl:1,paperAmt:30,paperWarp:10,paperSeed:0,title:'Weekends',top1:"Everything's better IRL",top2:'Open late Fri. Sat.',address:'44-48 Clapham High St, London SW4',script:'#F999A3',scriptX:0,scriptY:0,bg:'#EB5E2D',bgMode:'1',bg2:'#F999A3',bg3:'#E9E4DA',ink:'#0D0D0D',logo:true,border:false,grey:27,film:true,exposure:0,grain:0,bw:false};
 const KEY='weekends-v1';
 const DEFAULT_PHOTO='data:image/jpeg;base64,__PHOTO__';
 function loadDefaultPhoto(){const i=new Image();i.onload=()=>setPhoto(i);i.src=DEFAULT_PHOTO}
@@ -283,7 +285,7 @@ function drawScript(){
   const size=(W+2*SCRIPT_OVER)/m.width*100;ctx.font=size+'px '+SCRIPT;m=ctx.measureText(t); // advance spans -43…1123, as in the layout
   const asc=m.actualBoundingBoxAscent,desc=m.actualBoundingBoxDescent,pitch=size*SCRIPT_PITCH;
   const n=Math.max(1,Math.floor((H-2*M-asc-desc)/pitch)+1),stack=asc+desc+(n-1)*pitch; // as many rows as fit inside the top and bottom margins
-  const x=-SCRIPT_OVER,y0=(H-stack)/2+asc;
+  const x=-SCRIPT_OVER+W*(S.scriptX||0)/100,y0=(H-stack)/2+asc+H*(S.scriptY||0)/100; // sliders: up to 10% of the page either way
   ctx.fillStyle=S.script;
   for(let i=0;i<n;i++)ctx.fillText(t,x,y0+i*pitch);
   ctx.restore();
@@ -472,7 +474,7 @@ function borderUI(){$('border').checked=S.border;
     b.onclick=()=>{S.borderCol=c;borderUI();render();save()};el.appendChild(b)})}
 function photoUI(){$('film').checked=S.film;document.querySelectorAll('#tone button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.tone||'color')));$('exposure').value=S.exposure;$('grain').value=S.grain;
   $('exposureV').textContent=(S.exposure>0?'+':'')+(S.exposure/100).toFixed(2);$('grainV').textContent=S.grain}
-function syncUI(){creamRule();paperUI();scanUI();
+function syncUI(){['scriptX','scriptY'].forEach(k=>{$(k).value=S[k]||0;$(k+'V').textContent=((S[k]||0)>0?'+':'')+(S[k]||0)+'%'});creamRule();paperUI();scanUI();
   fields.forEach(k=>$(k).value=S[k]);
 
   const bgList=S.bgMode==='3'?BGS:BGS.filter(c=>!isCream(c));
@@ -486,6 +488,8 @@ function syncUI(){creamRule();paperUI();scanUI();
 }
 fields.forEach(k=>$(k).addEventListener('input',e=>{S[k]=e.target.value;render();save()}));
 document.querySelectorAll('#bgMode button').forEach(b=>b.onclick=()=>{S.bgMode=b.dataset.v;syncUI();render();save()});
+const pct=v=>(v>0?'+':'')+v+'%';
+['scriptX','scriptY'].forEach(k=>$(k).addEventListener('input',e=>{S[k]=+e.target.value;$(k+'V').textContent=pct(S[k]);render();save()}));
 $('logo').addEventListener('change',e=>{S.logo=e.target.checked;render();save()});
 function setZoom(z){zoom=Math.max(0.5,Math.min(3,z));$('zoom').value=Math.round(zoom*100);$('zoomV').textContent=Math.round(zoom*100)+'%';render()}
 $('zoom').addEventListener('input',e=>setZoom(e.target.value/100));
