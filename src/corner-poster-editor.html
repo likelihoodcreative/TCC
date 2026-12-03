@@ -521,8 +521,6 @@ function swatches(id,list,key){
   list.forEach(c=>{const b=document.createElement('button');b.className='sw'+(S[key].toLowerCase()===c.toLowerCase()?' on':'');b.style.background=c;b.title=c;
     if(c.toLowerCase()==='#111111'||c==='#000000')b.style.boxShadow='inset 0 0 0 1px #444';
     b.onclick=()=>{S[key]=c;syncUI();render();save()};el.appendChild(b)});
-  const p=document.createElement('input');p.type='color';p.value=S[key];
-  p.oninput=e=>{S[key]=e.target.value;render();save()};p.onchange=()=>syncUI();el.appendChild(p);
 }
 
 function loadFile(f){

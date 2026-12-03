@@ -451,8 +451,7 @@ $('download').onclick=async()=>{
 // ---------- UI ----------
 function swatches(){[['bgSw',BGS,'bg'],['inkSw',INKS,'ink']].forEach(([id,list,key])=>{const el=$(id);el.innerHTML='';
   list.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='sw'+(S[key].toLowerCase()===c.toLowerCase()?' on':'');b.style.background=c;b.title=c;
-    b.onclick=()=>{S[key]=c;syncUI();queuePreviews();save()};el.appendChild(b)});
-  const p=document.createElement('input');p.type='color';p.value=S[key];p.oninput=e=>{S[key]=e.target.value;queuePreviews();save()};p.onchange=()=>syncUI();el.appendChild(p)})}
+    b.onclick=()=>{S[key]=c;syncUI();queuePreviews();save()};el.appendChild(b)});})}
 function paperUI(){$('paper').checked=S.paper;$('paperLvl').value=S.paperLvl||1;$('paperLvlV').textContent=(S.paperLvl||1)+' · ×'+[1,1.5,2][(S.paperLvl||1)-1];$('paperLvl').disabled=!S.paper;$('paperNew').disabled=!S.paper}
 function syncUI(){if(S.scan>50)S.scan=50;if(!BGS.includes(S.bg.toUpperCase()))S.bg='#F999A3';paperUI();scanUI();swatches();if(S.scanOn)$('scanNo').textContent='Different on each photo';
   document.querySelectorAll('#tone button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.tone));

@@ -924,6 +924,11 @@ function drawDuo(B,ox,oy,dw,dh){
   for(let i=0;i<P.length;i+=4){const t=G[i]/255;P[i]=ink[0]+(P[i]-ink[0])*t;P[i+1]=ink[1]+(P[i+1]-ink[1])*t;P[i+2]=ink[2]+(P[i+2]-ink[2])*t}
   ctx.putImageData(page,x1,y1);
 }
+// no colour pickers: a saved off-palette colour snaps to the nearest brand colour
+(()=>{const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),d=(a,b)=>a.reduce((s,v,i)=>s+(v-b[i])**2,0);
+  const snap=(k,pal)=>{const v=(S[k]||'').toUpperCase();if(!/^#[0-9A-F]{6}$/.test(v)||pal.includes(v))return;
+    S[k]=pal.reduce((best,c)=>d(rgb(c),rgb(v))<d(rgb(best),rgb(v))?c:best,pal[0])};
+  ['bg','bg2','bg3'].forEach(k=>snap(k,PAL_BG));snap('ink',PAL_INK);})();
 
 // ---------- presets ----------
 // Saved designs for this tool. Choosing one loads its text, colours, photo filter and photo
@@ -961,8 +966,6 @@ function swatches(id,list,key){
   const el=$(id);el.innerHTML='';
   list.forEach(c=>{const b=document.createElement('button');b.className='sw'+(S[key].toLowerCase()===c.toLowerCase()?' on':'');b.style.background=c;b.title=c;
     b.onclick=()=>{S[key]=c;syncUI();processPhoto();render();save()};el.appendChild(b)});
-  const p=document.createElement('input');p.type='color';p.value=S[key];
-  p.oninput=e=>{S[key]=e.target.value;processPhoto();render();save()};p.onchange=()=>syncUI();el.appendChild(p);
 }
 function syncUI(){dateUI();paperUI();
   $('cropZoom').value=S.cropZoom;$('cropZoomV').textContent=(+S.cropZoom).toFixed(1)+'×';$('ht').value=S.ht;$('htV').textContent=S.ht+(S.ht==0?' (off)':'');
