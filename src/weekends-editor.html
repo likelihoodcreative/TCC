@@ -103,9 +103,9 @@ label .v{float:right;color:#cfcfcf;font-variant-numeric:tabular-nums}
   <fieldset><legend>Colour</legend>
     <button class="btn" id="randCol" type="button" style="width:100%">Colour presets: shuffle</button>
     <div class="presets" id="presets"></div>
-    <div class="hint">Weekends is always solid pink or orange. Every preset passes 4.5:1 contrast between ink, background and script.</div>
+    <div class="hint">Every preset passes 4.5:1 contrast between ink and background. Hover a preset to see its ratio.</div>
     <label>Background</label>
-    <div class="seg" id="bgMode" style="display:none"><button data-v="1">Solid</button><button data-v="2">2 colours</button><button data-v="3">3 colours</button></div>
+    <div class="seg" id="bgMode"><button data-v="1">Solid</button><button data-v="2">2 colours</button><button data-v="3">3 colours</button></div>
     <label id="bgL1">Colour</label><div class="swatches" id="bgSw"></div>
     <div id="bg2W"><label>Gradient bottom</label><div class="swatches" id="bg2Sw"></div></div>
     <div id="bg3W"><label>Gradient bottom</label><div class="swatches" id="bg3Sw"></div></div>
@@ -160,15 +160,13 @@ const greyHex=g=>{const v=Math.round(255*(1-g/100)).toString(16).padStart(2,'0')
 const BGS=['#E9E4DA','#EB5E2D','#F999A3','#646FFC'];
 // cream only as part of a 3-colour gradient, never solid or in a 2-colour gradient
 const CREAM='#e9e4da',isCream=c=>(c||'').toLowerCase()===CREAM;
-// Weekends: solid pink or orange only
-const WK_BG=['#EB5E2D','#F999A3'];
-window.STOPS_OK=stops=>stops.length===1&&WK_BG.includes(stops[0].toUpperCase());
+window.STOPS_OK=stops=>stops.length===3||!stops.some(isCream);
 // script colour: a palette colour that isn't in the background and that the ink reads against at 4.5:1
 function scriptList(){const stops=[S.bg,S.bg2,S.bg3].slice(0,+S.bgMode).map(c=>c.toLowerCase());
   const ok=BGS.filter(c=>worstContrast(S.ink,[c])>=4.5);
   const off=ok.filter(c=>!stops.includes(c.toLowerCase()));return off.length?off:ok}
 function scriptRule(){const l=scriptList();if(l.length&&!l.some(c=>c.toLowerCase()===(S.script||'').toLowerCase()))S.script=l[0]}
-function creamRule(){S.bgMode='1';if(!WK_BG.includes((S.bg||'').toUpperCase()))S.bg=WK_BG[0];return; // swap cream out of a solid / 2-colour background
+function creamRule(){ // swap cream out of a solid / 2-colour background
   if(S.bgMode==='3')return;
   const other=avoid=>BGS.find(c=>!isCream(c)&&c.toLowerCase()!==(avoid||'').toLowerCase());
   if(isCream(S.bg))S.bg=other(S.bgMode==='2'?S.bg2:null);
@@ -479,7 +477,7 @@ function photoUI(){$('film').checked=S.film;document.querySelectorAll('#tone but
 function syncUI(){['scriptX','scriptY'].forEach(k=>{$(k).value=S[k]||0;$(k+'V').textContent=((S[k]||0)>0?'+':'')+(S[k]||0)+'%'});creamRule();paperUI();scanUI();
   fields.forEach(k=>$(k).value=S[k]);
 
-  const bgList=WK_BG;
+  const bgList=S.bgMode==='3'?BGS:BGS.filter(c=>!isCream(c));
   swatches('bgSw',bgList,'bg');const stops=[S.bg,S.bg2,S.bg3].slice(0,+S.bgMode),inks=INKS.filter(c=>worstContrast(c,stops)>=4.5);
   if(inks.length&&!inks.includes(S.ink))S.ink=inks[0];swatches('inkSw',inks.length?inks:INKS,'ink');swatches('bg2Sw',bgList,'bg2');swatches('bg3Sw',BGS,'bg3');
   scriptRule();swatches('scriptSw',scriptList(),'script'); // after the ink is settled
